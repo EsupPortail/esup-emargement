@@ -88,7 +88,7 @@
 														Cette validation <strong>remplacera</strong> (suppression, justificatifs compris) les absences validées suivantes :
 														<ul class="mb-0">
 															<li th:each="existante : ${remplacees.get(absence.id)}"
-																th:text="${'du ' + #dates.format(existante.dateDebut, 'dd/MM/yyyy') + ' au ' + #dates.format(existante.dateFin, 'dd/MM/yyyy') + (existante.motifAbsence != null ? ' (' + existante.motifAbsence.libelle + ')' : '')}"></li>
+																th:text="${'du ' + #dates.format(existante.dateDebut, 'dd/MM/yyyy') + ' au ' + #dates.format(existante.dateFin, 'dd/MM/yyyy') + (existante.heureDebut != null and existante.heureFin != null ? ' de ' + #dates.format(existante.heureDebut, 'HH:mm') + ' à ' + #dates.format(existante.heureFin, 'HH:mm') : '') + (existante.motifAbsence != null ? ' (' + existante.motifAbsence.libelle + ')' : '')}"></li>
 														</ul>
 													</div>
 												</div>

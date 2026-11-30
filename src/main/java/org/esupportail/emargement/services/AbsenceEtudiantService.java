@@ -139,7 +139,8 @@ public class AbsenceEtudiantService {
 	}
 
 	// Retourne le message d'erreur à afficher à l'étudiant, ou null si la déclaration est acceptable.
-	public String verifierDeclaration(Person person, Context ctx, MotifAbsence motif, Date dateDebut, Date dateFin, List<MultipartFile> files) {
+	public String verifierDeclaration(Person person, Context ctx, MotifAbsence motif, Date dateDebut, Date dateFin, Date heureDebut, Date heureFin,
+			List<MultipartFile> files) {
 		if(!isEnabled(ctx)) {
 			return "La déclaration d'absence n'est pas activée.";
 		}
@@ -152,19 +153,24 @@ public class AbsenceEtudiantService {
 		if(toLocalDate(dateFin).isBefore(toLocalDate(dateDebut))) {
 			return "La date de fin ne peut pas être antérieure à la date de début.";
 		}
+		Date debut = heureDebut != null ? heureDebut : getHeure(0, 0);
+		Date fin = heureFin != null ? heureFin : getHeure(23, 59);
+		if(dateDebut.equals(dateFin) && !fin.after(debut)) {
+			return "L'heure de fin doit être postérieure à l'heure de début.";
+		}
 		LocalDate limite = getLimiteFin(ctx);
 		if(toLocalDate(dateFin).isBefore(limite)) {
 			return "Vous ne pouvez plus déclarer une absence terminée avant le " + limite.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".";
 		}
-		if(!absenceRepository.findOverlappingAbsences(person, dateDebut, dateFin, getHeure(0, 0), getHeure(23, 59), ctx, StatutValidation.EN_ATTENTE).isEmpty()) {
+		if(!absenceRepository.findOverlappingAbsences(person, dateDebut, dateFin, debut, fin, ctx, StatutValidation.EN_ATTENTE).isEmpty()) {
 			return "Une déclaration est déjà en attente de traitement pour tout ou partie de cette période.";
 		}
 		// Une absence injustifiée enregistrée par un gestionnaire ne bloque pas : sa validation la remplacera.
-		List<Absence> existantes = absenceRepository.findOverlappingAbsencesStatutAbsenceNot(person, dateDebut, dateFin, getHeure(0, 0),
-				getHeure(23, 59), ctx, StatutValidation.VALIDEE, StatutAbsence.INJUSTIFIE);
+		List<Absence> existantes = absenceRepository.findOverlappingAbsencesStatutAbsenceNot(person, dateDebut, dateFin, debut, fin, ctx,
+				StatutValidation.VALIDEE, StatutAbsence.INJUSTIFIE);
 		if(!existantes.isEmpty()) {
 			return "Une absence est déjà enregistrée sur tout ou partie de cette période (" + existantes.stream()
-					.map(this::formatAbsence).collect(Collectors.joining(", ")) + "). Déclarez uniquement les jours non couverts.";
+					.map(this::formatAbsence).collect(Collectors.joining(", ")) + "). Adaptez les dates ou les horaires de votre déclaration.";
 		}
 		if(motif == null || !Boolean.TRUE.equals(motif.getIsActif()) || !Boolean.TRUE.equals(motif.getIsEtudiantVisible())
 				|| motif.getContext() == null || !ctx.getId().equals(motif.getContext().getId())) {
@@ -187,10 +193,10 @@ public class AbsenceEtudiantService {
 		return null;
 	}
 
-	// L'absence couvre des journées entières et n'est rattachée aux émargements qu'à sa validation par un gestionnaire.
+	// Sans horaires, l'absence couvre des journées entières. Elle n'est rattachée aux émargements qu'à sa validation par un gestionnaire.
 	@Transactional
 	public Absence declarer(Person person, Context ctx, MotifAbsence motif, String commentaire, Date dateDebut, Date dateFin,
-			List<MultipartFile> files) throws IOException {
+			Date heureDebut, Date heureFin, List<MultipartFile> files) throws IOException {
 		Absence absence = new Absence();
 		absence.setContext(ctx);
 		absence.setPerson(person);
@@ -198,8 +204,8 @@ public class AbsenceEtudiantService {
 		absence.setCommentaire(StringUtils.trimToNull(commentaire));
 		absence.setDateDebut(dateDebut);
 		absence.setDateFin(dateFin);
-		absence.setHeureDebut(getHeure(0, 0));
-		absence.setHeureFin(getHeure(23, 59));
+		absence.setHeureDebut(heureDebut != null ? heureDebut : getHeure(0, 0));
+		absence.setHeureFin(heureFin != null ? heureFin : getHeure(23, 59));
 		absence.setDateModification(new Date());
 		absence.setOrigine(OrigineAbsence.ETUDIANT);
 		absence.setStatutValidation(StatutValidation.EN_ATTENTE);
@@ -261,7 +267,7 @@ public class AbsenceEtudiantService {
 			return;
 		}
 		String nom = ldapService.getPrenomNom(absence.getPerson().getEppn());
-		Object[] args = {nom, formatDate(absence.getDateDebut()), formatDate(absence.getDateFin()), absence.getMotifAbsence().getLibelle(),
+		Object[] args = {nom, formatDebut(absence), formatFin(absence), absence.getMotifAbsence().getLibelle(),
 				String.valueOf(storedFileRepository.countByAbsence(absence)), appUrl + "/" + ctx.getKey() + "/manager/absence/declarations"};
 		envoyerApresCommit(destinataires, getMessage("absenceetudiant.mail.declaration.sujet", args), getMessage("absenceetudiant.mail.declaration.corps", args));
 	}
@@ -276,7 +282,7 @@ public class AbsenceEtudiantService {
 		boolean validee = StatutValidation.VALIDEE.equals(absence.getStatutValidation());
 		String prefixe = validee ? "absenceetudiant.mail.validee" : "absenceetudiant.mail.refusee";
 		String motifRefus = StringUtils.isBlank(absence.getMotifRefus()) ? "" : getMessage("absenceetudiant.mail.refusee.motif", absence.getMotifRefus());
-		Object[] args = {user.getPrenomNom(), formatDate(absence.getDateDebut()), formatDate(absence.getDateFin()), absence.getMotifAbsence().getLibelle(), motifRefus};
+		Object[] args = {user.getPrenomNom(), formatDebut(absence), formatFin(absence), absence.getMotifAbsence().getLibelle(), motifRefus};
 		envoyerApresCommit(Collections.singletonList(user.getEmail()), getMessage(prefixe + ".sujet", args), getMessage(prefixe + ".corps", args));
 	}
 
@@ -309,6 +315,30 @@ public class AbsenceEtudiantService {
 
 	private String formatDate(Date date) {
 		return new SimpleDateFormat("dd/MM/yyyy").format(date);
+	}
+
+	// Date, suivie de l'heure lorsque l'absence ne commence pas en début de journée.
+	private String formatDebut(Absence absence) {
+		String debut = formatDate(absence.getDateDebut());
+		if(absence.getHeureDebut() != null && !isHeure(absence.getHeureDebut(), 0, 0)) {
+			debut += " à " + new SimpleDateFormat("HH:mm").format(absence.getHeureDebut());
+		}
+		return debut;
+	}
+
+	// Date, suivie de l'heure lorsque l'absence ne se termine pas en fin de journée.
+	private String formatFin(Absence absence) {
+		String fin = formatDate(absence.getDateFin());
+		if(absence.getHeureFin() != null && !isHeure(absence.getHeureFin(), 23, 59)) {
+			fin += " à " + new SimpleDateFormat("HH:mm").format(absence.getHeureFin());
+		}
+		return fin;
+	}
+
+	private boolean isHeure(Date date, int heure, int minute) {
+		Calendar calendar = Calendar.getInstance();
+		calendar.setTime(date);
+		return calendar.get(Calendar.HOUR_OF_DAY) == heure && calendar.get(Calendar.MINUTE) == minute;
 	}
 
 	private String formatAbsence(Absence absence) {
