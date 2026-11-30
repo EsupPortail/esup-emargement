@@ -259,14 +259,17 @@ public class AssiduiteService {
             );
         }
 
-        if (bean.getTagTransfertStatutId() != null && !bean.getTagTransfertStatutId().isEmpty()) {
-            String idTagTransfertStatut = bean.getTagTransfertStatutId();
-            stream = stream.filter(tc ->
-                tc.getTagTransfertEtudiantSessions() != null 
-                && ((TagTransfertEtudiantSession) tc.getTagTransfertEtudiantSessions()).getTagTransfertStatut() != null
-                && Objects.equals(((TagTransfertEtudiantSession) tc.getTagTransfertEtudiantSessions()).getTagTransfertStatut().getId(), idTagTransfertStatut)
-            );
-        }
+      if (bean.getTagTransfertStatutId() != null && !bean.getTagTransfertStatutId().isEmpty()) {
+			String idTagTransfertStatut = bean.getTagTransfertStatutId();
+			
+			stream = stream.filter(tc ->
+				 tc.getTagTransfertEtudiantSessions() != null 
+				 && tc.getTagTransfertEtudiantSessions().stream().anyMatch(t -> 
+					  t.getTagTransfertStatut() != null 
+					  && Objects.equals(String.valueOf(t.getTagTransfertStatut().getId()), idTagTransfertStatut)
+				 )
+			);
+	  	}
 
 	    if (bean.getFormationType() != null && !bean.getFormationType().isEmpty()) {
 	        String regime = bean.getFormationType();
