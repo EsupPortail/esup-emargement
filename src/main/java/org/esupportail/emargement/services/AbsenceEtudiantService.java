@@ -23,6 +23,7 @@ import org.esupportail.emargement.domain.Absence.StatutValidation;
 import org.esupportail.emargement.domain.Context;
 import org.esupportail.emargement.domain.LdapUser;
 import org.esupportail.emargement.domain.MotifAbsence;
+import org.esupportail.emargement.domain.MotifAbsence.StatutAbsence;
 import org.esupportail.emargement.domain.Person;
 import org.esupportail.emargement.domain.StoredFile;
 import org.esupportail.emargement.domain.TagCheck;
@@ -158,11 +159,12 @@ public class AbsenceEtudiantService {
 		if(!absenceRepository.findOverlappingAbsences(person, dateDebut, dateFin, getHeure(0, 0), getHeure(23, 59), ctx, StatutValidation.EN_ATTENTE).isEmpty()) {
 			return "Une déclaration est déjà en attente de traitement pour tout ou partie de cette période.";
 		}
-		List<Absence> existantes = absenceRepository.findOverlappingAbsences(person, dateDebut, dateFin, getHeure(0, 0), getHeure(23, 59), ctx);
+		// Une absence injustifiée enregistrée par un gestionnaire ne bloque pas : sa validation la remplacera.
+		List<Absence> existantes = absenceRepository.findOverlappingAbsencesStatutAbsenceNot(person, dateDebut, dateFin, getHeure(0, 0),
+				getHeure(23, 59), ctx, StatutValidation.VALIDEE, StatutAbsence.INJUSTIFIE);
 		if(!existantes.isEmpty()) {
 			return "Une absence est déjà enregistrée sur tout ou partie de cette période (" + existantes.stream()
-					.map(existante -> "du " + formatDate(existante.getDateDebut()) + " au " + formatDate(existante.getDateFin()))
-					.collect(Collectors.joining(", ")) + "). Déclarez uniquement les jours non couverts.";
+					.map(this::formatAbsence).collect(Collectors.joining(", ")) + "). Déclarez uniquement les jours non couverts.";
 		}
 		if(motif == null || !Boolean.TRUE.equals(motif.getIsActif()) || !Boolean.TRUE.equals(motif.getIsEtudiantVisible())
 				|| motif.getContext() == null || !ctx.getId().equals(motif.getContext().getId())) {
@@ -307,6 +309,19 @@ public class AbsenceEtudiantService {
 
 	private String formatDate(Date date) {
 		return new SimpleDateFormat("dd/MM/yyyy").format(date);
+	}
+
+	private String formatAbsence(Absence absence) {
+		StringBuilder sb = new StringBuilder();
+		if(absence.getMotifAbsence() != null) {
+			sb.append(absence.getMotifAbsence().getLibelle()).append(" ");
+		}
+		sb.append("du ").append(formatDate(absence.getDateDebut())).append(" au ").append(formatDate(absence.getDateFin()));
+		if(absence.getHeureDebut() != null && absence.getHeureFin() != null) {
+			SimpleDateFormat heure = new SimpleDateFormat("HH:mm");
+			sb.append(" de ").append(heure.format(absence.getHeureDebut())).append(" à ").append(heure.format(absence.getHeureFin()));
+		}
+		return sb.toString();
 	}
 
 	private void marquerTraitee(Absence absence, UserApp traitePar, StatutValidation statut) {
