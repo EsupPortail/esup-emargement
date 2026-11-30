@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.LocalTime;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -27,6 +26,7 @@ import org.esupportail.emargement.repositories.TagCheckRepository;
 import org.esupportail.emargement.repositories.UserAppRepository;
 import org.esupportail.emargement.services.LogService.ACTION;
 import org.esupportail.emargement.services.LogService.RETCODE;
+import org.esupportail.emargement.utils.ToolUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -164,14 +164,14 @@ public class AbsenceService {
 	public boolean absenceCouvreSession(Absence absence, SessionEpreuve session) {
 
 	    // Combiner correctement date + heure pour comparaison
-	    Date debutSession = combineDateAndTime(session.getDateExamen(), session.getHeureEpreuve());
-	    Date finSession = combineDateAndTime(
+	    Date debutSession = ToolUtil.combineDateAndTime(session.getDateExamen(), session.getHeureEpreuve());
+	    Date finSession = ToolUtil.combineDateAndTime(
 	            session.getDateFin() != null ? session.getDateFin() : session.getDateExamen(),
 	            session.getFinEpreuve()
 	    );
 
-	    Date debutAbsence = combineDateAndTime(absence.getDateDebut(), absence.getHeureDebut());
-	    Date finAbsence = combineDateAndTime(absence.getDateFin(), absence.getHeureFin());
+	    Date debutAbsence = ToolUtil.combineDateAndTime(absence.getDateDebut(), absence.getHeureDebut());
+	    Date finAbsence = ToolUtil.combineDateAndTime(absence.getDateFin(), absence.getHeureFin());
 
 	    if (debutSession == null || finSession == null || debutAbsence == null || finAbsence == null) {
 	        return false;
@@ -180,25 +180,6 @@ public class AbsenceService {
 	    // Condition d’overlap correcte : A < D && B > C
 	    return debutAbsence.before(finSession) && finAbsence.after(debutSession);
 	}
-    
-    private static Date combineDateAndTime(Date date, Date time) {
-        if (date == null || time == null) {
-            return null;
-        }
-
-        Calendar calDate = Calendar.getInstance();
-        calDate.setTime(date);
-
-        Calendar calTime = Calendar.getInstance();
-        calTime.setTime(time);
-
-        calDate.set(Calendar.HOUR_OF_DAY, calTime.get(Calendar.HOUR_OF_DAY));
-        calDate.set(Calendar.MINUTE, calTime.get(Calendar.MINUTE));
-        calDate.set(Calendar.SECOND, calTime.get(Calendar.SECOND));
-        calDate.set(Calendar.MILLISECOND, 0);
-
-        return calDate.getTime();
-    }
     
     public List<StoredFile>  getPiecesJointesAbsence(Absence absence) {
 		return storedFileRepository.findByAbsence(absence);

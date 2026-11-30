@@ -198,4 +198,20 @@ public class ToolUtil {
 		return splitDate[1].concat("/").concat(splitDate[2]).concat("/").concat(splitDate[0]);
 	}
 
+	// Combine le jour d'une date et l'heure d'une autre.
+	public static Date combineDateAndTime(Date date, Date time) {
+		if (date == null || time == null) {
+			return null;
+		}
+		Calendar calDate = Calendar.getInstance();
+		calDate.setTime(date);
+		Calendar calTime = Calendar.getInstance();
+		calTime.setTime(time);
+		calDate.set(Calendar.HOUR_OF_DAY, calTime.get(Calendar.HOUR_OF_DAY));
+		calDate.set(Calendar.MINUTE, calTime.get(Calendar.MINUTE));
+		calDate.set(Calendar.SECOND, calTime.get(Calendar.SECOND));
+		calDate.set(Calendar.MILLISECOND, 0);
+		return calDate.getTime();
+	}
+
 }

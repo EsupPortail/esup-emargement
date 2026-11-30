@@ -17,6 +17,7 @@ import javax.persistence.Transient;
 
 import org.hibernate.annotations.Filter;
 import org.hibernate.annotations.FilterDef;
+import org.esupportail.emargement.utils.ToolUtil;
 import org.hibernate.annotations.ParamDef;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
@@ -238,5 +239,17 @@ public class Absence {
 
 	public void setMotifRefus(String motifRefus) {
 		this.motifRefus = motifRefus;
+	}
+
+	// L'absence couvre une plage continue : de dateDebut à heureDebut jusqu'à dateFin à heureFin.
+	public boolean chevauche(Date debut, Date heureDebut, Date fin, Date heureFin) {
+		Date debutAbsence = ToolUtil.combineDateAndTime(dateDebut, this.heureDebut);
+		Date finAbsence = ToolUtil.combineDateAndTime(dateFin, this.heureFin);
+		Date debutPlage = ToolUtil.combineDateAndTime(debut, heureDebut);
+		Date finPlage = ToolUtil.combineDateAndTime(fin, heureFin);
+		if (debutAbsence == null || finAbsence == null || debutPlage == null || finPlage == null) {
+			return false;
+		}
+		return debutAbsence.before(finPlage) && finAbsence.after(debutPlage);
 	}
 }
