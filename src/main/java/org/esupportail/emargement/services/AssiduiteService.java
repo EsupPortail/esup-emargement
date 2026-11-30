@@ -15,19 +15,24 @@ import java.util.stream.Stream;
 
 import javax.annotation.Resource;
 
+import org.esupportail.emargement.repositories.TagTransfertRepository;
 import org.esupportail.emargement.domain.Absence;
 import org.esupportail.emargement.domain.AssiduiteBean2;
 import org.esupportail.emargement.domain.Person;
+import org.esupportail.emargement.domain.Context;
 import org.esupportail.emargement.domain.EsupSignature;
 import org.esupportail.emargement.domain.SessionEpreuve;
 import org.esupportail.emargement.domain.TagCheck;
 import org.esupportail.emargement.domain.TagChecker;
+import org.esupportail.emargement.domain.TagTransfertEtudiantSession;
+import org.esupportail.emargement.domain.dto.ResultatAssiduiteDTO;
 import org.esupportail.emargement.repositories.EsupSignatureRepository;
 import org.esupportail.emargement.repositories.GroupeRepository;
 import org.esupportail.emargement.repositories.MotifAbsenceRepository;
 import org.esupportail.emargement.repositories.SessionEpreuveRepository;
 import org.esupportail.emargement.repositories.TagCheckRepository;
 import org.esupportail.emargement.repositories.TagCheckerRepository;
+import org.esupportail.emargement.repositories.TagTransfertStatutRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
@@ -35,7 +40,7 @@ import org.springframework.ui.Model;
 @Service
 public class AssiduiteService {
 	
-	@Autowired
+    @Autowired
 	TagCheckerRepository tagCheckerRepository;
 	
 	@Autowired
@@ -52,6 +57,12 @@ public class AssiduiteService {
 	
 	@Autowired
 	MotifAbsenceRepository motifAbsenceRepository;
+
+	@Autowired
+	TagTransfertRepository tagTransfertRepository;
+
+	@Autowired
+	TagTransfertStatutRepository tagTransfertStatutRepository;
 	
 	@Resource
 	TagCheckService tagCheckService;
@@ -70,6 +81,7 @@ public class AssiduiteService {
 
 	@Resource
 	PersonService personService;
+
 
 	
 	// ----------------------------------------------------------------
@@ -110,7 +122,7 @@ public class AssiduiteService {
 	// Branche étudiants
 	// ----------------------------------------------------------------
 
-	public List<TagCheck> populateTagChecksForEtudiants(Model model,
+	public ResultatAssiduiteDTO populateTagChecksForEtudiants(Model model,
 	                                                      AssiduiteBean2 bean,
 	                                                      Date debut, Date fin) {
 	    if (bean.getSituation() == null) {
@@ -125,8 +137,17 @@ public class AssiduiteService {
 	    }
 
 	    tcs = applyFilters(tcs, bean);
+
+		boolean isTransfertEnabled = !"presence".equalsIgnoreCase(bean.getSituation())
+				&& appliConfigService.isTransfertEnabled(contextService.getcurrentContext().getKey());
+	    if (isTransfertEnabled) {
+			// Fait hors du premier filtre pour éviter de charger les transferts avant de filtrer les tags
+	        tcs = applyTransfertFilters(tcs, bean);
+	    }
+	    
+
 	    tagCheckService.setNomPrenomTagChecks(tcs, true, true, true);
-	    return tcs;
+	    return new ResultatAssiduiteDTO(tcs, isTransfertEnabled);
 	}
 
 	private List<TagCheck> loadTagChecks(AssiduiteBean2 bean, Date debut, Date fin) {
@@ -230,6 +251,23 @@ public class AssiduiteService {
 	                tc.getSessionEpreuve().getAdeBranch().getId(), idBranch));
 	    }
 
+		if (bean.getTagTransfertId() != null) {
+            Long idTagTransfert = bean.getTagTransfertId();
+            stream = stream.filter(tc ->
+                tc.getTagTransfertEtudiantSessions() != null 
+                && tc.getTagTransfertEtudiantSessions().stream().anyMatch(t -> t.getTagTransfert() != null && Objects.equals(t.getTagTransfert().getId(), idTagTransfert))
+            );
+        }
+
+        if (bean.getTagTransfertStatutId() != null && !bean.getTagTransfertStatutId().isEmpty()) {
+            String idTagTransfertStatut = bean.getTagTransfertStatutId();
+            stream = stream.filter(tc ->
+                tc.getTagTransfertEtudiantSessions() != null 
+                && ((TagTransfertEtudiantSession) tc.getTagTransfertEtudiantSessions()).getTagTransfertStatut() != null
+                && Objects.equals(((TagTransfertEtudiantSession) tc.getTagTransfertEtudiantSessions()).getTagTransfertStatut().getId(), idTagTransfertStatut)
+            );
+        }
+
 	    if (bean.getFormationType() != null && !bean.getFormationType().isEmpty()) {
 	        String regime = bean.getFormationType();
 	        stream = stream.filter(tc -> {
@@ -257,6 +295,26 @@ public class AssiduiteService {
 	    return stream.collect(Collectors.toList());
 	}
 
+	private List<TagCheck> applyTransfertFilters(List<TagCheck> tcs, AssiduiteBean2 bean) {
+	    Long idTagTransfert = bean.getTagTransfertId();
+	    String idTagTransfertStatut = bean.getTagTransfertStatutId() != null && !bean.getTagTransfertStatutId().isEmpty()
+	        ? bean.getTagTransfertStatutId() : null;
+
+	    if (idTagTransfert == null && idTagTransfertStatut == null) {
+	        return tcs;
+	    }
+
+	    return tcs.stream()
+        .filter(tc -> tc.getTagTransfertEtudiantSessions() != null && 
+                      tc.getTagTransfertEtudiantSessions().stream().anyMatch(t -> 
+            (idTagTransfert == null 
+                || (t.getTagTransfert() != null && Objects.equals(t.getTagTransfert().getId(), idTagTransfert)))
+            && (idTagTransfertStatut == null 
+                || (t.getTagTransfertStatut() != null && Objects.equals(t.getTagTransfertStatut().getId(), idTagTransfertStatut)))
+        ))
+        .collect(Collectors.toList());
+	}
+
 	// ----------------------------------------------------------------
 	// Modèle commun
 	// ----------------------------------------------------------------
@@ -279,7 +337,7 @@ public class AssiduiteService {
 				.distinct()
 				.collect(Collectors.toList());
 		}
-
+		Context context = contextService.getcurrentContext();
 	    model.addAttribute("datesRangeSelect",      resolvedRange);
 	    model.addAttribute("isTagCheckerDisplayed", appliConfigService.isTagCheckerDisplayed());
 	    model.addAttribute("absencesPage",          tcs);
@@ -290,6 +348,8 @@ public class AssiduiteService {
 	    model.addAttribute("assiduiteBean",         bean);
 	    model.addAttribute("groupes",               groupeRepository.findAllByOrderByNom());
 		model.addAttribute("sessions",           sessions);
+		model.addAttribute("tagTransferts",      tagTransfertRepository.findAllByContext(context));
+		model.addAttribute("tagTransfertStatuts", tagTransfertStatutRepository.findAll());
 		model.addAttribute("uniqueAdeVETs",      uniqueAdeVETs);
 	    model.addAttribute("motifAbsences",         motifAbsenceRepository.findByIsActifTrueOrderByLibelle());
 	    model.addAttribute("absence",               new Absence());

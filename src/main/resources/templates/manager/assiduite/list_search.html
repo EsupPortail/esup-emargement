@@ -60,8 +60,8 @@
 						th:value="${statut}" th:text="${statut}"></option>
 				</select>
 
-				<!-- Recherche : prend l'espace restant, résultats en overlay -->
-				<div class="filter-item flex-grow-1 position-relative" style="min-width: 220px;">
+				<!-- Recherche : résultats en overlay -->
+				<div class="filter-item position-relative" style="min-width: 220px;">
 					<div class="input-group input-group-sm">
 						<span class="input-group-text">Nom / Code</span>
 						<input name="searchString" class="form-control searchBox assiduiteControl clearable"
@@ -102,6 +102,16 @@
 						th:selected="${assiduiteBean.groupe ne null and groupe.id eq assiduiteBean.groupe.id}"></option>
 				</select>
 				<div class="w-100 d-none d-lg-block" style="height: 0;"></div>
+				<select name="tagTransfertId" class="assiduiteControl slimSelectClass clearable w-auto" th:if="${isTransfertEnabled and assiduiteBean.typeIndividu eq 'etu' and !#lists.isEmpty(tagTransferts)}">
+					<option value="">----Tag Transfert----</option>
+					<option th:each="tagTransfert : ${tagTransferts}" th:value="${tagTransfert.id}" th:text="${tagTransfert.libelleTag}"
+							th:selected="${assiduiteBean.tagTransfertId ne null and tagTransfert.id eq assiduiteBean.tagTransfertId}"></option>
+				</select>
+				<select name="tagTransfertStatutId" class="assiduiteControl slimSelectClass clearable w-auto" th:if="${isTransfertEnabled and assiduiteBean.typeIndividu eq 'etu' and !#lists.isEmpty(tagTransfertStatuts)}">
+					<option value="">----Tag Transfert Statut----</option>
+					<option th:each="tagTransfertStatut : ${tagTransfertStatuts}" th:value="${tagTransfertStatut.id}" th:text="${tagTransfertStatut.libelle}"
+							th:selected="${assiduiteBean.tagTransfertStatutId ne null and tagTransfertStatut.id eq assiduiteBean.tagTransfertStatutId}"></option>
+				</select>
 				<select class="slimSelectClass assiduiteControl w-auto clearable" th:field="*{formationType}" th:if="${assiduiteBean.typeIndividu eq 'etu'}">
 					<option value="">----Régime----</option>
 					<option th:each="type : ${formationTypes}"

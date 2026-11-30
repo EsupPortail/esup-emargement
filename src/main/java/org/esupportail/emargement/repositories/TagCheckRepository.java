@@ -23,6 +23,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface TagCheckRepository extends JpaRepository<TagCheck, Long>{
 	
+	@Query("select tc.id from TagCheck tc where tc.id in :ids and (tc.tagChecker is not null or tc.absence is not null)")
+	List<Long> findIdsByIdAndEmargementValidIn(@Param("ids") List<Long> ids);
+
 	Long countBySessionEpreuveId(Long id);
 	
 	Page<TagCheck> findTagCheckBySessionEpreuveId(Long id, Pageable pageable);
@@ -172,15 +175,43 @@ public interface TagCheckRepository extends JpaRepository<TagCheck, Long>{
 	
 	Optional<TagCheck> findFirstBySessionLocationExpectedIdAndGuestEmail(Long id, String email);
 	
+	@EntityGraph(attributePaths = {
+		"tagTransfertEtudiantSessions", 
+		"tagTransfertEtudiantSessions.tagTransfert", 
+		"tagTransfertEtudiantSessions.tagTransfertStatut",
+		"sessionEpreuve",                 
+		"sessionEpreuve.adeBranch"        
+	})
 	List<TagCheck> findByTagDateIsNullAndAbsenceMotifAbsenceIdIsNotNullAndSessionEpreuveDateExamenBetweenOrTagDateIsNullAndSessionEpreuveDateFinBetweenOrTagDateIsNullAndSessionEpreuveDateExamenLessThanEqualAndSessionEpreuveDateFinGreaterThanEqual(
 			Date from, Date to, Date from1, Date to1, Date from2, Date to2);
 	
+	@EntityGraph(attributePaths = {
+		"tagTransfertEtudiantSessions", 
+		"tagTransfertEtudiantSessions.tagTransfert", 
+		"tagTransfertEtudiantSessions.tagTransfertStatut",
+		"sessionEpreuve",                 
+		"sessionEpreuve.adeBranch"        
+	})
 	List<TagCheck> findByTagDateIsNotNullAndSessionEpreuveDateExamenBetweenOrTagDateIsNotNullAndSessionEpreuveDateFinBetweenOrTagDateIsNotNullAndSessionEpreuveDateExamenLessThanEqualAndSessionEpreuveDateFinGreaterThanEqual(
 			Date from, Date to, Date from1, Date to1, Date from2, Date to2);
 	
+	@EntityGraph(attributePaths = {
+		"tagTransfertEtudiantSessions", 
+		"tagTransfertEtudiantSessions.tagTransfert", 
+		"tagTransfertEtudiantSessions.tagTransfertStatut",
+		"sessionEpreuve",                 
+		"sessionEpreuve.adeBranch"        
+	})
 	List<TagCheck> findBySessionEpreuveDateExamenBetweenOrSessionEpreuveDateFinBetweenOrSessionEpreuveDateExamenLessThanEqualAndSessionEpreuveDateFinGreaterThanEqual(
     		Date from, Date to, Date from1, Date to1, Date from2, Date to2);
 	
+	@EntityGraph(attributePaths = {
+		"tagTransfertEtudiantSessions", 
+		"tagTransfertEtudiantSessions.tagTransfert", 
+		"tagTransfertEtudiantSessions.tagTransfertStatut",
+		"sessionEpreuve",                 
+		"sessionEpreuve.adeBranch"        
+	})
 	List<TagCheck> findByTagDateIsNullAndAbsenceMotifAbsenceIdIsNullAndSessionEpreuveDateExamenBetweenOrTagDateIsNullAndSessionEpreuveDateFinBetweenOrTagDateIsNullAndSessionEpreuveDateExamenLessThanEqualAndSessionEpreuveDateFinGreaterThanEqual(
 	        Date from, Date to, Date from1, Date to1, Date from2, Date to2);
 			
