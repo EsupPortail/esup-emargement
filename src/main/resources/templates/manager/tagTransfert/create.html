@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+	<head th:replace="fragments/head :: head"></head>
+	<body>
+		<nav th:replace="fragments/menu :: menu(activeMenu)"></nav>
+		<div class="container-fluid px-3 px-md-4 my-2">
+			<div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2 mb-3">
+				<h2 class="fs-3 mb-0">Ajouter un service de transfert</h2>
+				<div class="d-flex align-items-center gap-2">
+					<a th:href="@{/{ctx}/manager/tagTransfert(ctx=${eContext})}" class="btn btn-info"
+						title="Services de transfert"><i class="fa fa-home fa-lg"></i></a>
+				</div>
+			</div>
+			<form action="#" th:action="@{/{ctx}/manager/tagTransfert/create(ctx=${eContext})}" th:object="${tagTransfert}" method="post">
+				<div class="row mb-3">
+					<label for="libelleTag" class="col-lg-2 form-label">Libellé</label>
+					<div class="col-lg-10">
+						<input type="text" th:field="*{libelleTag}" class="form-control" required="required" />
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label for="codeTag" class="col-lg-2 form-label">Code</label>
+					<div class="col-lg-10">
+						<input type="text" th:field="*{codeTag}" class="form-control" required="required" />
+					</div>
+				</div>
+				<div class="row mb-3">
+					<label class="col-lg-2 form-check-label" for="manual">Manuel</label>
+					<div class="col-lg-10">
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="manual" th:field="*{manual}">
+						</div>
+						<small class="text-muted">Proposé dans le transfert manuel des présences.</small>
+					</div>
+				</div>
+				<div class="row">
+					<div class="col-md-6 mt-5">
+						<input type="submit" class="btn btn-success" value="Valider">
+					</div>
+				</div>
+			</form>
+		</div>
+		<footer th:replace="fragments/footer :: footer"></footer>
+	</body>
+</html>
