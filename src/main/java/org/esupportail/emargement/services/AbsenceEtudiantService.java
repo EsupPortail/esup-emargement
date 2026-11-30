@@ -109,6 +109,7 @@ public class AbsenceEtudiantService {
 	}
 
 	// Déclaration non validée (en attente ou refusée) la plus pertinente pour chaque session affichée.
+	// Une déclaration refusée est ignorée si une absence plus récente est déjà rattachée à la session (nouvelle déclaration validée par exemple).
 	public Map<Long, Absence> getDeclarationsEnCours(Context ctx, String eppn, Collection<TagCheck> tcs) {
 		Map<Long, Absence> result = new HashMap<>();
 		if(tcs == null || tcs.isEmpty()) {
@@ -123,11 +124,17 @@ public class AbsenceEtudiantService {
 					retenue = declaration;
 				}
 			}
-			if(retenue != null) {
+			if(retenue != null && !(StatutValidation.REFUSEE.equals(retenue.getStatutValidation()) && isSupplantee(retenue, tc.getAbsence()))) {
 				result.put(tc.getId(), retenue);
 			}
 		}
 		return result;
+	}
+
+	// L'identifiant est attribué à la création : il renseigne l'ancienneté, contrairement à la date de modification réécrite au traitement.
+	private boolean isSupplantee(Absence declaration, Absence absenceRattachee) {
+		return absenceRattachee != null && absenceRattachee.getId() != null && declaration.getId() != null
+				&& absenceRattachee.getId() > declaration.getId();
 	}
 
 	// Retourne le message d'erreur à afficher à l'étudiant, ou null si la déclaration est acceptable.
