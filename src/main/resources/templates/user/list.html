@@ -142,7 +142,7 @@
 							        <th:block th:if="${tc.absence.motifAbsence != null and tc.absence.motifAbsence.color ne null}">
 							            <input class="colorBox" type="color" th:value="${tc.absence.motifAbsence.color}" disabled>
 							        </th:block>
-							        <th:block th:if="${tc.absence.motifAbsence != null}">and currentTab == 'absence'
+							        <th:block th:if="${tc.absence.motifAbsence != null}">
 							            <span th:text="${tc.absence.motifAbsence.libelle}" class="align-middle ms-0"></span>
 							        </th:block>
 							   </td>
