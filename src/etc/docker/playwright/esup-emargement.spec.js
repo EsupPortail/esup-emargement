@@ -16,6 +16,7 @@ const MA = 'ma@example.org';
 const LUCKY = 'lucky@example.org';
 
 // Variables partagées entre les tests (mode serial)
+let sessionDate;
 let sessionId;
 let sessionLocationId;
 
@@ -55,13 +56,13 @@ async function createContextAdmin(page) {
   await expect(page.locator('table tbody tr', { hasText: 'joe@example.org' }).first().locator('td').first()).toHaveText('joe@example.org');
 }
 
-async function unactivateAde(page) {
-  await page.goto(`/${CONTEXT_KEY}/admin/appliConfig?cat=ADE`);
-  // désactivation d'ADE
-  await page.locator('table tbody tr').filter({ hasText: 'ADE_ENABLED' }).first().locator('td.center .dropdown-toggle').click();
-  await page.locator('table tbody tr').filter({ hasText: 'ADE_ENABLED' }).first().locator('td.center a.dropdown-item', { hasText: 'Modifier' }).click();
-  await page.locator('#boolFalse').check();
-  await page.locator('input[type="submit"][value="Valider"]').click();
+async function setBooleanConfig(page, category, key, value) {
+  await page.goto(`/${CONTEXT_KEY}/admin/appliConfig?cat=${category}`);
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: key, exact: true }) });
+  await row.locator('.dropdown-toggle').click();
+  await row.getByRole('link', { name: 'Modifier', exact: true }).click();
+  await page.locator(value ? '#boolTrue' : '#boolFalse').check();
+  await page.getByRole('button', { name: 'Valider', exact: true }).click();
 }
 
 async function createCampus(page) {
@@ -100,8 +101,8 @@ async function createSession(page) {
   await page.locator('input[name="nomSessionEpreuve"]').fill(SESSION_NAME);
   // Le serveur et Playwright utilisent le même fuseau horaire dans Compose.
   const today = new Date();
-  const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  await page.locator('input[name="strDateExamen"]').fill(date);
+  sessionDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  await page.locator('input[name="strDateExamen"]').fill(sessionDate);
   await page.locator('input[name="heureEpreuve"]').fill('09:00');
   await page.locator('input[name="finEpreuve"]').fill('11:00');
   await page.locator('input[type="submit"][value="Valider"]').click();
@@ -199,7 +200,7 @@ test('Créer un contexte Playwright complet', async ({ page, baseURL }) => {
   expect(availableContexts).not.toContain('ALL');
   expect(availableContexts).not.toContain('all');
 
-  await unactivateAde(page);
+  await setBooleanConfig(page, 'ADE', 'ADE_ENABLED', false);
 
   await page.goto(`/${CONTEXT_KEY}/admin/campus`);
   await createCampus(page);
@@ -337,4 +338,95 @@ test('Filtres et modification des statuts d’une personne, puis suppression', a
 
   await page.goto(`/${CONTEXT_KEY}/manager/person?search=lucky`);
   await expect(personRow(page, LUCKY)).toHaveCount(0);
+});
+
+async function createAbsenceReason(page, motif, statut, etudiantVisible) {
+  await page.goto(`/${CONTEXT_KEY}/manager/motifAbsence?form`);
+  await page.getByLabel('Type', { exact: true }).selectOption('ABSENCE');
+  await page.getByLabel('Statut', { exact: true }).selectOption(statut);
+  await page.getByLabel('Libellé', { exact: true }).fill(motif);
+  await page.locator('#isActif').check();
+  await page.locator('#isTagCheckerVisible').setChecked(!etudiantVisible);
+  await page.locator('#isEtudiantVisible').setChecked(etudiantVisible);
+  await page.getByRole('button', { name: 'Valider', exact: true }).click();
+  await expect(page.getByRole('cell', { name: motif, exact: true })).toBeVisible();
+}
+
+test('Un étudiant justifie une absence injustifiée et voit la validation du gestionnaire', async ({ page, baseURL }) => {
+  test.setTimeout(90000);
+  // La colonne du motif est masquée à 1530 px ou moins dans l’historique.
+  await page.setViewportSize({ width: 1600, height: 1484 });
+  const motif = 'Justificatif Playwright';
+  const unjustifiedMotif = 'Absence injustifiée Playwright';
+  const commentaire = 'Déclaration Playwright pour Averell Dalton';
+  const studentSpace = `/${CONTEXT_KEY}/user`;
+  const declarations = `/${CONTEXT_KEY}/manager/absence/declarations`;
+
+  await loginWithCas(page, USERNAME, baseURL);
+  await setBooleanConfig(page, 'ABSENCE', 'ABSENCEETUDIANT_ENABLED', true);
+  await setBooleanConfig(page, 'ABSENCE', 'ABSENCEETUDIANT_NOTIF_GESTIONNAIRE', false);
+  await createAbsenceReason(page, unjustifiedMotif, 'INJUSTIFIE', false);
+  await createAbsenceReason(page, motif, 'JUSTIFIE', true);
+
+  await logout(page);
+  await loginWithCas(page, 'william', baseURL);
+  await page.goto(`/${CONTEXT_KEY}/supervisor/presence?sessionEpreuve=${sessionId}&location=${sessionLocationId}`);
+  const participant = page.locator('#tablePresence tbody tr').filter({
+    has: page.locator(`[data-whatever^="${AVERELL}//"]`),
+  });
+  await participant.locator('.dropdown-toggle').click();
+  await participant.getByRole('link', { name: 'Ajouter une absence' }).click();
+  const absenceModal = page.locator('#absenceTagCheckModal');
+  await expect(absenceModal.locator('#motifAbsence')).toBeVisible();
+  await absenceModal.locator('#motifAbsence').selectOption({ label: `${unjustifiedMotif} [ABSENCE - INJUSTIFIE]` });
+  await absenceModal.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(participant.getByText(unjustifiedMotif, { exact: true })).toBeVisible();
+
+  await logout(page);
+  await loginWithCas(page, 'averell', baseURL);
+  await page.goto(studentSpace);
+  await page.getByRole('link', { name: 'Historique', exact: true }).click();
+  const sessionRow = page.locator(`tr[id="${sessionId}"]`);
+  await expect(sessionRow.getByText(unjustifiedMotif, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Déclarer une absence' }).click();
+  const form = page.locator('#modalDeclareAbsence');
+  await form.getByLabel('Motif', { exact: true }).selectOption({ label: motif });
+  await form.getByLabel('Du', { exact: true }).fill(sessionDate);
+  await form.getByLabel('Au (inclus)', { exact: true }).fill(sessionDate);
+  await form.getByLabel('Commentaire', { exact: true }).fill(commentaire);
+  // Image PNG d’un pixel utilisée comme justificatif.
+  await form.getByLabel('Justificatif', { exact: true }).setInputFiles({
+    name: 'justificatif.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=', 'base64'),
+  });
+  await form.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  const studentDeclaration = page.getByRole('row').filter({
+    has: page.getByRole('cell', { name: motif, exact: true }),
+  });
+  await expect(studentDeclaration.getByText('En attente', { exact: true })).toBeVisible();
+
+  await logout(page);
+  await loginWithCas(page, USERNAME, baseURL);
+  await page.goto(declarations);
+  const pending = page.getByRole('row').filter({ hasText: commentaire });
+  await expect(pending.getByRole('cell', { name: 'Averell', exact: true })).toBeVisible();
+  await pending.locator('.dropdown-toggle').click();
+  await pending.getByRole('link', { name: 'Consulter', exact: true }).click();
+  await expect(page.getByText('justificatif.png', { exact: true })).toBeVisible();
+  await page.goto(declarations);
+  await pending.locator('.dropdown-toggle').click();
+  await pending.getByRole('link', { name: 'Valider', exact: true }).click();
+  const validation = pending.locator('.modal').filter({ hasText: 'Elle sera rattachée aux sessions concernées.' });
+  await expect(validation.getByText(unjustifiedMotif, { exact: false })).toBeVisible();
+  await validation.getByRole('button', { name: 'Valider', exact: true }).click();
+  await expect(pending).toHaveCount(0);
+
+  await logout(page);
+  await loginWithCas(page, 'averell', baseURL);
+  await page.goto(studentSpace);
+  await page.getByRole('link', { name: 'Absences', exact: true }).click();
+  await expect(studentDeclaration.getByText('Validée', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Historique', exact: true }).click();
+  await expect(sessionRow.getByText(motif, { exact: true })).toBeVisible();
 });
