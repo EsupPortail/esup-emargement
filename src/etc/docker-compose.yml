@@ -17,18 +17,23 @@ services:
        retries: 20
 
    cas:
-     build:
-        context: .
-        dockerfile_inline: |
-          FROM ghcr.io/esupportail/apereo-cas-ldap:8.0.1.2
-          RUN apt-get update && apt-get -y install curl
+     image: ghcr.io/esupportail/apereo-cas-ldap:8.0.1.2
      volumes:
        - ./docker/cas-config:/etc/cas
        - ./docker/cas-config/tmp-cas:/tmp/cas
      ports:
          - 127.0.0.1:8081:8080
      healthcheck:
-       test: [ "CMD-SHELL", "curl -fs http://localhost:8080/cas/login | grep username >/dev/null" ]
+       test:
+         - CMD
+         - bash
+         - -ec
+         - |
+           exec 3<>/dev/tcp/127.0.0.1/8080
+           printf 'GET /cas/login HTTP/1.0\r\nHost: localhost:8080\r\nConnection: close\r\n\r\n' >&3
+           read -r protocol status reason <&3
+           [[ "$$protocol" == HTTP/* && "$$status" == 200 ]]
+           grep -m 1 username <&3 >/dev/null
        interval: 5s
        timeout: 10s
        retries: 20
