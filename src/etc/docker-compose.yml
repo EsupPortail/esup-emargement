@@ -1,7 +1,7 @@
 services:
 
    openldap:
-     image: osixia/openldap:latest
+     image: osixia/openldap:1.5.0
      environment:
        LDAP_DOMAIN: "example.org"
      command: --copy-service
@@ -9,7 +9,12 @@ services:
        - ./docker/ldap-config:/container/service/slapd/assets/config/bootstrap/ldif/custom
        - ./docker/ldap-config/schema:/container/service/slapd/assets/config/bootstrap/schema/custom
      ports:
-       - 127.0.0.1:389:389
+       - "127.0.0.1:${LDAP_HOST_PORT:-389}:389"
+     healthcheck:
+       test: ["CMD", "ldapwhoami", "-x", "-H", "ldap://127.0.0.1", "-D", "uid=admin,ou=people,dc=example,dc=org", "-w", "pass"]
+       interval: 5s
+       timeout: 5s
+       retries: 20
 
    cas:
      build:
@@ -23,13 +28,13 @@ services:
      ports:
          - 127.0.0.1:8081:8080
      healthcheck:
-       test: [ "CMD-SHELL", "test -f /tmp/cas.healthcheck-passed || (curl -fs http://cas:8080/cas/login | grep -q username && touch /tmp/cas.healthcheck-passed)" ]
+       test: [ "CMD-SHELL", "curl -fs http://localhost:8080/cas/login | grep username >/dev/null" ]
        interval: 5s
        timeout: 10s
        retries: 20
      depends_on:
        openldap:
-         condition: service_started
+         condition: service_healthy
 
    postgresql:
         image: postgres:15
@@ -39,7 +44,7 @@ services:
           POSTGRES_DB: emargement
           POSTGRES_LISTEN_ADDRESSES: '*'
         ports:
-          - 127.0.0.1:5432:5432
+          - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
         healthcheck:
           test: [ "CMD-SHELL", "pg_isready -U emargement -d emargement -h localhost" ]
           interval: 5s
@@ -50,23 +55,27 @@ services:
         image: maven:3.9.0-eclipse-temurin-17
         profiles:
           - with-esup-emargement
+        environment:
+          TZ: Europe/Paris
+          EMARGEMENT_DATASOURCE_JDBCURL: jdbc:postgresql://postgresql/emargement
+          SPRING_LDAP_URLS: ldap://openldap
+          CAS_TICKETVALIDATORURL: http://cas:8080/cas
         command:
           - "sh"
           - "-c"
           - |
             cd /app &&
-            cp -rf /src/* /app/ &&
+            cp -r /src/pom.xml /src/src /app/ &&
             cp /src/src/etc/docker/esup-emargement/properties/emargement.properties ./src/main/resources/ &&
             sed -i '/<dependency>/{:a;N;/<\/dependency>/!ba;/com\.oracle/d}' pom.xml &&
-            mvn clean spring-boot:run
+            mvn --batch-mode --no-transfer-progress clean spring-boot:run
         healthcheck:
-          test: [ "CMD-SHELL", "wget -qO- http://localhost:8080/login >/dev/null 2>&1 || curl -fs http://localhost:8080/login >/dev/null" ]
+          test: [ "CMD", "curl", "-fs", "http://localhost:8080/actuator/health" ]
           interval: 5s
           timeout: 10s
-          retries: 30
+          retries: 60
         ports:
           - 127.0.0.1:8080:8080
-        network_mode: "host"
         volumes:
           - ../..:/src
           - /app
@@ -83,10 +92,12 @@ services:
             context: ./docker/playwright
         profiles:
           - playwright
-        command: ["sh", "-lc", "xvfb-run -a npx playwright test --headed esup-emargement.spec.js"]
+        environment:
+          TZ: Europe/Paris
+          CI: "${CI:-}"
         shm_size: 1gb
         volumes:
-          - ./docker/playwright/playwright-report:/work/playwright-report
+          - "${PLAYWRIGHT_REPORT_DIR:-./docker/playwright/playwright-report}:/work/playwright-report"
         network_mode: "host"
         depends_on:
           cas:

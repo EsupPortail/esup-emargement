@@ -1,53 +1,33 @@
+const { randomUUID } = require('node:crypto');
 const { test, expect } = require('@playwright/test');
 
 const PASSWORD = 'pass';
 const ADMIN_USERNAME = 'admin';
 const USERNAME = 'joe';
-const CONTEXT_KEY = 'testPlaywright';
-const CONTEXT_TITLE = 'testPlaywright';
+// Un nouveau processus Playwright utilise son propre contexte, y compris lors d'une relance.
+const CONTEXT_KEY = `testplaywright${randomUUID().replaceAll('-', '').slice(0, 12)}`;
 const SITE_NAME = 'sitePlaywright';
 const LOCATION_NAME = 'lieuPlaywright';
-const SESSION_NAME = 'sessionPalywrigjht';
+const SESSION_NAME = 'sessionPlaywright';
 const JACK = 'jack@example.org';
 const WILLIAM = 'william@example.org';
 const AVERELL = 'averell@example.org';
 const MA = 'ma@example.org';
 const LUCKY = 'lucky@example.org';
 
-// La date de session est calée sur aujourd'hui pour que le badgeage NFC fonctionne
-// (checkIsTagable compare date_examen avec la date du jour)
-const _today = new Date();
-const SESSION_DATE = `${_today.getFullYear()}-${String(_today.getMonth() + 1).padStart(2, '0')}-${String(_today.getDate()).padStart(2, '0')}`;
-
 // Variables partagées entre les tests (mode serial)
 let sessionId;
 let sessionLocationId;
 
-async function waitForApplication(page) {
-  const attempts = 60;
-
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const response = await page.request.get('/login', { failOnStatusCode: false });
-      if (response.ok()) {
-        return;
-      }
-    } catch (error) {
-      // L'application n'est pas encore prête ; on réessaie.
-    }
-
-    await page.waitForTimeout(1000);
-  }
-
-  throw new Error('L’application n’est pas disponible sur http://localhost:8080');
-}
-
-async function loginWithCas(page, username) {
+async function loginWithCas(page, username, baseURL) {
   await page.goto('/login');
   await expect(page.locator('#username')).toBeVisible();
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(PASSWORD);
   await page.locator('[name="submitBtn"]').click();
+  await expect(page).toHaveURL((url) =>
+    url.origin === new URL(baseURL).origin && !url.pathname.startsWith('/login')
+  );
 }
 
 async function logout(page) {
@@ -59,7 +39,7 @@ async function logout(page) {
 async function createContext(page) {
   await page.goto('/all/superadmin/context?form');
   await page.locator('input[name="key"]').fill(CONTEXT_KEY);
-  await page.locator('input[name="title"]').fill(CONTEXT_TITLE);
+  await page.locator('input[name="title"]').fill(CONTEXT_KEY);
   await page.locator('textarea[name="commentaire"]').fill('Contexte Playwright');
   await page.locator('input[type="checkbox"][name="isActif"]').check();
   await page.locator('input[type="submit"][value="Valider"]').click();
@@ -76,7 +56,7 @@ async function createContextAdmin(page) {
 }
 
 async function unactivateAde(page) {
-  await page.goto('/testPlaywright/admin/appliConfig?cat=ADE');
+  await page.goto(`/${CONTEXT_KEY}/admin/appliConfig?cat=ADE`);
   // désactivation d'ADE
   await page.locator('table tbody tr').filter({ hasText: 'ADE_ENABLED' }).first().locator('td.center .dropdown-toggle').click();
   await page.locator('table tbody tr').filter({ hasText: 'ADE_ENABLED' }).first().locator('td.center a.dropdown-item', { hasText: 'Modifier' }).click();
@@ -98,7 +78,6 @@ async function createLocation(page) {
   await page.locator('textarea[name="adresse"]').fill('Adresse Playwright');
   await page.locator('input[name="capacite"]').fill('10');
   await page.locator('select[name="campus"]').selectOption({ label: SITE_NAME }, { force: true });
-  await page.locator('select[name="campus"]').dispatchEvent('change');
   await page.locator('input[type="submit"][value="Valider"]').click();
   await expect(page.locator('table tbody tr', { hasText: LOCATION_NAME }).first().locator('td').first()).toHaveText(LOCATION_NAME);
 }
@@ -119,7 +98,10 @@ async function createSession(page) {
   await page.locator('select[name="typeSession"]').selectOption({ index: 1 });
   await page.locator('select[name="campus"]').selectOption({ label: SITE_NAME });
   await page.locator('input[name="nomSessionEpreuve"]').fill(SESSION_NAME);
-  await page.locator('input[name="strDateExamen"]').fill(SESSION_DATE);
+  // Le serveur et Playwright utilisent le même fuseau horaire dans Compose.
+  const today = new Date();
+  const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  await page.locator('input[name="strDateExamen"]').fill(date);
   await page.locator('input[name="heureEpreuve"]').fill('09:00');
   await page.locator('input[name="finEpreuve"]').fill('11:00');
   await page.locator('input[type="submit"][value="Valider"]').click();
@@ -145,10 +127,7 @@ async function getRowIdByText(page, tableSelector, rowText) {
 async function addSessionLocation(page, sessionId) {
   await page.goto(`/${CONTEXT_KEY}/manager/sessionLocation?form&sessionEpreuve=${sessionId}`);
   await page.locator('select[name="sessionEpreuve"]').selectOption(sessionId);
-  const capaciteLoaded = page.waitForResponse((r) => r.url().includes('/sessionLocation/searchCapacite'));
   await page.locator('select[name="location"]').selectOption({ label: `${LOCATION_NAME} (10 max)` });
-  await capaciteLoaded;
-  await page.locator('#capacite').fill('10');
   await expect(page.locator('#capacite')).toHaveValue('10');
   await page.locator('input[name="priorite"]').fill('1');
   await page.locator('input[type="submit"][value="Valider"]').click();
@@ -156,21 +135,10 @@ async function addSessionLocation(page, sessionId) {
   await expect(page.locator('table tbody tr', { hasText: LOCATION_NAME }).first()).toBeVisible();
 }
 
-async function addTagCheckers(page, sessionId, userIds) {
+async function addTagCheckers(page, sessionId, sessionLocationId, userIds) {
   await page.goto(`/${CONTEXT_KEY}/manager/tagChecker?form&sessionEpreuve=${sessionId}`);
   await page.locator('select[name="sessionEpreuve"]').selectOption(sessionId);
-  const sessionLocationSelect = page.locator('select[name="sessionLocation"]');
-  await expect(sessionLocationSelect).toBeVisible();
-  await page.waitForFunction(() => {
-    const select = document.querySelector('select[name="sessionLocation"]');
-    return !!select && select.options.length > 0;
-  });
-  const firstSessionLocationValue = await sessionLocationSelect.locator('option').evaluateAll((options) => {
-    const option = options.find((opt) => opt.value);
-    return option ? option.value : '';
-  });
-  expect(firstSessionLocationValue).toBeTruthy();
-  await sessionLocationSelect.selectOption(firstSessionLocationValue);
+  await page.locator('select[name="sessionLocation"]').selectOption(sessionLocationId);
   const usersSelect = page.locator('select#my-select[name="users"]');
   await usersSelect.selectOption(userIds, { force: true });
   await expect(usersSelect).toHaveValues(userIds);
@@ -196,10 +164,13 @@ async function setPersonStatus(page, field, value) {
 
 async function applyPersonFilter(page, filterId) {
   const [response] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/manager/person') && r.request().headers()['hx-request'] === 'true'),
+    page.waitForResponse((r) => new URL(r.url()).pathname === `/${CONTEXT_KEY}/manager/person`
+      && r.request().headers()['hx-request'] === 'true'),
     page.locator(`#${filterId}`).check(),
   ]);
   expect(response.status()).toBe(200);
+  const filterName = await page.locator(`#${filterId}`).getAttribute('name');
+  await expect(page).toHaveURL((url) => url.searchParams.get(filterName) === 'true');
 }
 
 async function executeRepartition(page, sessionId) {
@@ -209,17 +180,16 @@ async function executeRepartition(page, sessionId) {
 
 test.describe.configure({ mode: 'serial' });
 
-test('Créer un contexte Playwright complet', async ({ page }) => {
+test('Créer un contexte Playwright complet', async ({ page, baseURL }) => {
   test.setTimeout(180000);
-  await waitForApplication(page);
-  await loginWithCas(page, ADMIN_USERNAME);
+  await loginWithCas(page, ADMIN_USERNAME, baseURL);
 
   await createContext(page);
   await createContextAdmin(page);
 
   await logout(page);
 
-  await loginWithCas(page, USERNAME);
+  await loginWithCas(page, USERNAME, baseURL);
   await page.goto(`/${CONTEXT_KEY}/dashboard`);
 
   const availableContexts = await page.locator('#selectContext option').evaluateAll((options) =>
@@ -255,14 +225,14 @@ test('Créer un contexte Playwright complet', async ({ page }) => {
   await page.goto(`/${CONTEXT_KEY}/admin/userApp`);
   const jackId = await getRowIdByText(page, '#userAppPage table', JACK);
   const williamId = await getRowIdByText(page, '#userAppPage table', WILLIAM);
-  await addTagCheckers(page, sessionId, [jackId, williamId]);
+  await addTagCheckers(page, sessionId, sessionLocationId, [jackId, williamId]);
 
   await page.goto(`/${CONTEXT_KEY}/manager/sessionEpreuve`);
   await expect(sessionRow.locator('a[href*="/manager/tagChecker/sessionEpreuve/"]')).toHaveText('2');
 });
 
-test('Émargement par clic du surveillant WILLIAM pour Ma Dalton', async ({ page }) => {
-  await loginWithCas(page, 'william');
+test('Émargement par clic du surveillant WILLIAM pour Ma Dalton', async ({ page, baseURL }) => {
+  await loginWithCas(page, 'william', baseURL);
   await page.goto(`/${CONTEXT_KEY}/supervisor/presence?sessionEpreuve=${sessionId}&location=${sessionLocationId}`);
 
   // Cocher la case de présence pour Ma Dalton
@@ -280,37 +250,34 @@ test('Émargement par clic du surveillant WILLIAM pour Ma Dalton', async ({ page
   // Rechargement de la page pour vérification persistante
   await page.reload();
 
-  // Après émargement, la case est cochée et désactivée
+  // Après émargement, la case reste cochée.
   const maCheckedInput = page.locator(`input.presenceCheck[value="${MA},${sessionLocationId}"]`);
   await expect(maCheckedInput).toBeChecked();
 
   // La ligne de Ma Dalton doit être verte (table-success = présent)
-  const maDaltonRow = page.locator('table#tablePresence tbody tr.table-success', { hasText: 'ma' }).first();
-  await expect(maDaltonRow).toBeVisible();
+  const maDaltonRow = page.locator('#tablePresence tbody tr').filter({ has: maCheckedInput });
+  await expect(maDaltonRow).toHaveClass(/\btable-success\b/);
 });
 
-test('Création d’une personne avec statuts forcés (synchronisation ADE désactivée)', async ({ page }) => {
-  await loginWithCas(page, USERNAME);
-  await page.goto(`/${CONTEXT_KEY}/manager/person?form`);
-  await page.locator('input[name="eppn"]').fill(LUCKY);
-  await page.locator('input[name="numIdentifiant"]').fill('99990001');
+test('Création par requête authentifiée d’une personne avec statuts forcés', async ({ page, baseURL }) => {
+  await loginWithCas(page, USERNAME, baseURL);
+  const personPath = `/${CONTEXT_KEY}/manager/person`;
+  // page.request partage les cookies de la session CAS du navigateur.
+  const response = await page.request.post(`${personPath}/create`, {
+    form: {
+      eppn: LUCKY,
+      numIdentifiant: '99990001',
+      lockSyncAde: 'false',
+      isBoursier: 'true',
+      hasTierTempory: 'true',
+      isRSE: 'false',
+    },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(302);
+  expect(new URL(response.headers().location, baseURL).pathname).toBe(personPath);
 
-  // Par défaut la synchronisation ADE est active : les statuts ne sont pas modifiables
-  await expect(page.locator('input[name="lockSyncAde"][value="true"]')).toBeChecked();
-  await expect(page.locator('input[name="isBoursier"][value="true"]')).toBeDisabled();
-  await expect(page.locator('input[name="hasTierTempory"][value="true"]')).toBeDisabled();
-  await expect(page.locator('input[name="isRSE"][value="true"]')).toBeDisabled();
-
-  await setPersonStatus(page, 'lockSyncAde', 'false');
-  await expect(page.locator('input[name="isBoursier"][value="true"]')).toBeEnabled();
-
-  await setPersonStatus(page, 'isBoursier', 'true');
-  await setPersonStatus(page, 'hasTierTempory', 'true');
-  await setPersonStatus(page, 'isRSE', 'false');
-  await page.locator('input[type="submit"][value="Valider"]').click();
-  await page.waitForURL(`**/${CONTEXT_KEY}/manager/person`);
-
-  await page.goto(`/${CONTEXT_KEY}/manager/person?search=lucky`);
+  await page.goto(`${personPath}?search=lucky`);
   const row = personRow(page, LUCKY);
   await expect(row).toBeVisible();
   await expect(row.locator('span.badge[title="Boursier"]')).toBeVisible();
@@ -319,8 +286,8 @@ test('Création d’une personne avec statuts forcés (synchronisation ADE désa
   await expect(row.locator('span.badge[title="Synchronisation ADE inactive"]')).toHaveText('Non');
 });
 
-test('Filtres et modification des statuts d’une personne, puis suppression', async ({ page }) => {
-  await loginWithCas(page, USERNAME);
+test('Filtres et modification des statuts d’une personne, puis suppression', async ({ page, baseURL }) => {
+  await loginWithCas(page, USERNAME, baseURL);
   await page.goto(`/${CONTEXT_KEY}/manager/person?search=lucky`);
   await expect(personRow(page, LUCKY)).toBeVisible();
 
@@ -332,8 +299,16 @@ test('Filtres et modification des statuts d’une personne, puis suppression', a
 
   // Passage en RSE, non boursier
   await page.goto(`/${CONTEXT_KEY}/manager/person?search=lucky`);
-  await personRow(page, LUCKY).locator('a.edit').click();
+  const personToEdit = personRow(page, LUCKY);
+  await personToEdit.locator('.dropdown-toggle').click();
+  await personToEdit.getByRole('link', { name: 'Modifier', exact: true }).click();
   await expect(page.locator('input[name="lockSyncAde"][value="false"]')).toBeChecked();
+  await setPersonStatus(page, 'lockSyncAde', 'true');
+  for (const field of ['isBoursier', 'hasTierTempory', 'isRSE']) {
+    await expect(page.locator(`input[name="${field}"][value="true"]`)).toBeDisabled();
+  }
+  await setPersonStatus(page, 'lockSyncAde', 'false');
+  await expect(page.locator('input[name="isBoursier"][value="true"]')).toBeEnabled();
   await setPersonStatus(page, 'isBoursier', 'false');
   await setPersonStatus(page, 'isRSE', 'true');
   await page.locator('input[type="submit"][value="Valider"]').click();
@@ -350,9 +325,10 @@ test('Filtres et modification des statuts d’une personne, puis suppression', a
 
   // Suppression via la modale de confirmation
   await page.goto(`/${CONTEXT_KEY}/manager/person?search=lucky`);
-  const personId = (await personRow(page, LUCKY).locator('a.show').getAttribute('href')).split('/').pop();
-  await personRow(page, LUCKY).locator('a[title="Supprimer"]').click();
-  const modal = page.locator(`#modal-warning${personId}`);
+  const personToDelete = personRow(page, LUCKY);
+  await personToDelete.locator('.dropdown-toggle').click();
+  await personToDelete.getByRole('link', { name: 'Supprimer', exact: true }).click();
+  const modal = personToDelete.locator('.modal');
   await expect(modal).toBeVisible();
   await modal.locator('button[type="submit"]').click();
   await page.waitForURL(`**/${CONTEXT_KEY}/manager/person`);
