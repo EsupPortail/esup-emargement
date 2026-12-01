@@ -18,9 +18,9 @@ module.exports = defineConfig({
   use: {
     baseURL,
     ignoreHTTPSErrors: true,
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'on',
+    video: 'retain-on-failure',
     viewport: { width: 1432, height: 1484 },
   },
 });

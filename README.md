@@ -137,8 +137,13 @@ Des tests end-to-end sont disponibles pour esup-emargement via Playwright.
 Pour les lancer, lancez le docker avec le profil "playwright" et "with-esup-emargement" :
 
 ```
-docker compose -f src/etc/docker-compose.yml --profile with-esup-emargement --profile playwright up
+docker compose -f src/etc/docker-compose.yml --profile with-esup-emargement --profile playwright up --build --abort-on-container-exit --exit-code-from playwright
 ```
+
+La commande renvoie le code de sortie de Playwright. Le rapport HTML est généré
+dans `src/etc/docker/playwright/playwright-report/index.html`.
+Si les ports PostgreSQL ou LDAP sont déjà occupés, préfixez la commande par
+`POSTGRES_HOST_PORT=15432 LDAP_HOST_PORT=1389`.
 
 ### Téléchargement
 

@@ -1,4 +1,4 @@
-name: Docker Playwright Tests for esup-otp-cas
+name: Docker Playwright Tests for ESUP-EMARGEMENT
 
 on: [pull_request]
 
@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run Playwright tests
-        run: docker compose -f src/etc/docker-compose.yml --profile playwright --profile with-esup-emargement up --abort-on-container-exit --exit-code-from playwright playwright
+        run: docker compose -f src/etc/docker-compose.yml --profile playwright --profile with-esup-emargement up --build --abort-on-container-exit --exit-code-from playwright
       - name: Upload Playwright report and results
         if: always()
         uses: actions/upload-artifact@v4
