@@ -6,6 +6,7 @@ const ADMIN_USERNAME = 'admin';
 const USERNAME = 'joe';
 // Un nouveau processus Playwright utilise son propre contexte, y compris lors d'une relance.
 const CONTEXT_KEY = `testplaywright${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+const OTHER_CONTEXT_KEY = `${CONTEXT_KEY}other`;
 const SITE_NAME = 'sitePlaywright';
 const LOCATION_NAME = 'lieuPlaywright';
 const SESSION_NAME = 'sessionPlaywright';
@@ -37,27 +38,27 @@ async function logout(page) {
   await expect(page.locator('#username')).toBeVisible();
 }
 
-async function createContext(page) {
+async function createContext(page, contextKey) {
   await page.goto('/all/superadmin/context?form');
-  await page.locator('input[name="key"]').fill(CONTEXT_KEY);
-  await page.locator('input[name="title"]').fill(CONTEXT_KEY);
+  await page.locator('input[name="key"]').fill(contextKey);
+  await page.locator('input[name="title"]').fill(contextKey);
   await page.locator('textarea[name="commentaire"]').fill('Contexte Playwright');
   await page.locator('input[type="checkbox"][name="isActif"]').check();
   await page.locator('input[type="submit"][value="Valider"]').click();
-  await expect(page.locator('table tbody tr', { hasText: CONTEXT_KEY }).first().locator('td').first()).toHaveText(CONTEXT_KEY);
+  await expect(page.locator('table tbody tr', { hasText: contextKey }).first().locator('td').first()).toHaveText(contextKey);
 }
 
-async function createContextAdmin(page) {
+async function createContextAdmin(page, contextKey) {
   await page.goto('/all/superadmin/admins?form');
   await page.locator('input[name="eppn"]').fill('joe@example.org');
   await page.locator('select[name="userRole"]').selectOption('ADMIN');
-  await page.locator('select[name="context.key"]').selectOption(CONTEXT_KEY, { force: true });
+  await page.locator('select[name="context.key"]').selectOption(contextKey, { force: true });
   await page.locator('input[type="submit"][value="Valider"]').click();
   await expect(page.locator('table tbody tr', { hasText: 'joe@example.org' }).first().locator('td').first()).toHaveText('joe@example.org');
 }
 
-async function setBooleanConfig(page, category, key, value) {
-  await page.goto(`/${CONTEXT_KEY}/admin/appliConfig?cat=${category}`);
+async function setBooleanConfig(page, category, key, value, contextKey = CONTEXT_KEY) {
+  await page.goto(`/${contextKey}/admin/appliConfig?cat=${category}`);
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: key, exact: true }) });
   await row.locator('.dropdown-toggle').click();
   await row.getByRole('link', { name: 'Modifier', exact: true }).click();
@@ -83,13 +84,13 @@ async function createLocation(page) {
   await expect(page.locator('table tbody tr', { hasText: LOCATION_NAME }).first().locator('td').first()).toHaveText(LOCATION_NAME);
 }
 
-async function createSupervisorUser(page, eppn) {
-  await page.goto(`/${CONTEXT_KEY}/admin/userApp?form`);
+async function createContextUser(page, contextKey, eppn, role) {
+  await page.goto(`/${contextKey}/admin/userApp?form`);
   await page.locator('#eppn').evaluate((el, value) => {
     el.value = value;
   }, eppn);
   await page.locator('input[name="speciality"]').fill('Playwright');
-  await page.locator('select[name="userRole"]').selectOption('SUPERVISOR');
+  await page.locator('select[name="userRole"]').selectOption(role);
   await page.locator('input[type="submit"][value="Valider"]').click();
   await expect(page.locator('#userAppPage table tbody tr', { hasText: eppn }).first().locator('td').first()).toHaveText(eppn);
 }
@@ -185,8 +186,10 @@ test('Créer un contexte Playwright complet', async ({ page, baseURL }) => {
   test.setTimeout(180000);
   await loginWithCas(page, ADMIN_USERNAME, baseURL);
 
-  await createContext(page);
-  await createContextAdmin(page);
+  await createContext(page, CONTEXT_KEY);
+  await createContextAdmin(page, CONTEXT_KEY);
+  await createContext(page, OTHER_CONTEXT_KEY);
+  await createContextAdmin(page, OTHER_CONTEXT_KEY);
 
   await logout(page);
 
@@ -201,12 +204,14 @@ test('Créer un contexte Playwright complet', async ({ page, baseURL }) => {
   expect(availableContexts).not.toContain('all');
 
   await setBooleanConfig(page, 'ADE', 'ADE_ENABLED', false);
+  await setBooleanConfig(page, 'ADE', 'ADE_ENABLED', false, OTHER_CONTEXT_KEY);
 
   await page.goto(`/${CONTEXT_KEY}/admin/campus`);
   await createCampus(page);
   await createLocation(page);
-  await createSupervisorUser(page, JACK);
-  await createSupervisorUser(page, WILLIAM);
+  await createContextUser(page, CONTEXT_KEY, JACK, 'SUPERVISOR');
+  await createContextUser(page, CONTEXT_KEY, WILLIAM, 'SUPERVISOR');
+  await createContextUser(page, OTHER_CONTEXT_KEY, JACK, 'MANAGER');
 
   await createSession(page);
   sessionId = await getRowIdByText(page, '#tableSessionEpreuve', SESSION_NAME);
@@ -224,12 +229,11 @@ test('Créer un contexte Playwright complet', async ({ page, baseURL }) => {
   await executeRepartition(page, sessionId);
 
   await page.goto(`/${CONTEXT_KEY}/admin/userApp`);
-  const jackId = await getRowIdByText(page, '#userAppPage table', JACK);
   const williamId = await getRowIdByText(page, '#userAppPage table', WILLIAM);
-  await addTagCheckers(page, sessionId, sessionLocationId, [jackId, williamId]);
+  await addTagCheckers(page, sessionId, sessionLocationId, [williamId]);
 
   await page.goto(`/${CONTEXT_KEY}/manager/sessionEpreuve`);
-  await expect(sessionRow.locator('a[href*="/manager/tagChecker/sessionEpreuve/"]')).toHaveText('2');
+  await expect(sessionRow.locator('a[href*="/manager/tagChecker/sessionEpreuve/"]')).toHaveText('1');
 });
 
 test('Émargement par clic du surveillant WILLIAM pour Ma Dalton', async ({ page, baseURL }) => {
@@ -258,6 +262,35 @@ test('Émargement par clic du surveillant WILLIAM pour Ma Dalton', async ({ page
   // La ligne de Ma Dalton doit être verte (table-success = présent)
   const maDaltonRow = page.locator('#tablePresence tbody tr').filter({ has: maCheckedInput });
   await expect(maDaltonRow).toHaveClass(/\btable-success\b/);
+});
+
+test('Les accès à la session dépendent du rôle dans chaque contexte', async ({ page, baseURL }) => {
+  const sessionPath = `/${CONTEXT_KEY}/manager/sessionEpreuve/${sessionId}`;
+
+  await loginWithCas(page, USERNAME, baseURL);
+  await page.goto(sessionPath);
+  const sessionName = page.getByRole('definition').and(page.getByText(SESSION_NAME, { exact: true }));
+  await expect(sessionName).toBeVisible();
+
+  await logout(page);
+  await loginWithCas(page, 'jack', baseURL);
+
+  // Jack est surveillant dans ce contexte, sans affectation à la salle de William.
+  await page.goto(`/${CONTEXT_KEY}/supervisor/presence`);
+  const noSessionMessage = page.getByText('Aucune session', { exact: true }).filter({ visible: true });
+  await expect(noSessionMessage).toBeVisible();
+  await expect(page.locator('input.presenceCheck')).toHaveCount(0);
+
+  const otherSessions = await page.goto(`/${OTHER_CONTEXT_KEY}/manager/sessionEpreuve`);
+  expect(otherSessions.status()).toBe(200);
+  const otherSessionTable = page.locator('#tableSessionEpreuve');
+  await expect(otherSessionTable).toBeVisible();
+  await expect(otherSessionTable.getByText(SESSION_NAME, { exact: true })).toHaveCount(0);
+
+  // Son rôle de gestionnaire dans le second contexte ne s’applique pas au premier.
+  const deniedSession = await page.goto(sessionPath);
+  expect(deniedSession.status()).toBe(403);
+  await expect(sessionName).toHaveCount(0);
 });
 
 test('Création d’une personne avec statuts forcés depuis le formulaire', async ({ page, baseURL }) => {
