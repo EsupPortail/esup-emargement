@@ -259,25 +259,27 @@ test('Émargement par clic du surveillant WILLIAM pour Ma Dalton', async ({ page
   await expect(maDaltonRow).toHaveClass(/\btable-success\b/);
 });
 
-test('Création par requête authentifiée d’une personne avec statuts forcés', async ({ page, baseURL }) => {
+test('Création d’une personne avec statuts forcés depuis le formulaire', async ({ page, baseURL }) => {
   await loginWithCas(page, USERNAME, baseURL);
   const personPath = `/${CONTEXT_KEY}/manager/person`;
-  // page.request partage les cookies de la session CAS du navigateur.
-  const response = await page.request.post(`${personPath}/create`, {
-    form: {
-      eppn: LUCKY,
-      numIdentifiant: '99990001',
-      lockSyncAde: 'false',
-      isBoursier: 'true',
-      hasTierTempory: 'true',
-      isRSE: 'false',
-    },
-    maxRedirects: 0,
-  });
-  expect(response.status()).toBe(302);
-  expect(new URL(response.headers().location, baseURL).pathname).toBe(personPath);
+  await page.goto(personPath);
+  await page.locator(`a[href="${personPath}?form"]`).click();
+  await expect(page.getByRole('heading', { name: 'Ajouter un individu' })).toBeVisible();
 
-  await page.goto(`${personPath}?search=lucky`);
+  await page.getByLabel('Eppn', { exact: true }).fill(LUCKY);
+  await page.getByLabel("Numéro d'identifiant").fill('99990001');
+  await expect(page.locator('input[name="lockSyncAde"][value="true"]')).toBeChecked();
+  for (const field of ['isBoursier', 'hasTierTempory', 'isRSE']) {
+    await expect(page.locator(`input[name="${field}"][value="true"]`)).toBeDisabled();
+  }
+
+  await setPersonStatus(page, 'lockSyncAde', 'false');
+  await setPersonStatus(page, 'isBoursier', 'true');
+  await setPersonStatus(page, 'hasTierTempory', 'true');
+  await setPersonStatus(page, 'isRSE', 'false');
+  await page.getByRole('button', { name: 'Valider', exact: true }).click();
+  await expect(page).toHaveURL(new URL(personPath, baseURL).href);
+
   const row = personRow(page, LUCKY);
   await expect(row).toBeVisible();
   await expect(row.locator('span.badge[title="Boursier"]')).toBeVisible();
