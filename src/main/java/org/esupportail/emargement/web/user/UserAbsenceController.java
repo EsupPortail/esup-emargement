@@ -54,7 +54,8 @@ public class UserAbsenceController {
 
 	@PostMapping("/user/absence")
 	public String declarer(@PathVariable String emargementContext, @RequestParam Long motifAbsenceId, @RequestParam String dateDebut,
-			@RequestParam String dateFin, @RequestParam(required = false) String commentaire,
+			@RequestParam String dateFin, @RequestParam(required = false) String heureDebut, @RequestParam(required = false) String heureFin,
+			@RequestParam(required = false) String commentaire,
 			@RequestParam(required = false) List<MultipartFile> files, RedirectAttributes redirectAttributes) throws IOException {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 		String eppn = auth.getName();
@@ -66,19 +67,24 @@ public class UserAbsenceController {
 		String erreur = null;
 		Date debut = null;
 		Date fin = null;
+		Date hDebut = null;
+		Date hFin = null;
 		try {
 			debut = parseDate(dateDebut);
 			fin = parseDate(dateFin);
+			hDebut = parseHeure(heureDebut);
+			hFin = parseHeure(heureFin);
 		} catch (ParseException e) {
-			erreur = "Date invalide.";
+			erreur = "Date ou heure invalide.";
 		}
 		if(erreur == null) {
-			erreur = absenceEtudiantService.verifierDeclaration(person, ctx, motif, debut, fin, files);
+			erreur = absenceEtudiantService.verifierDeclaration(person, ctx, motif, debut, fin, hDebut, hFin, files);
 		}
 		if(erreur == null) {
-			Absence absence = absenceEtudiantService.declarer(person, ctx, motif, commentaire, debut, fin, files);
+			Absence absence = absenceEtudiantService.declarer(person, ctx, motif, commentaire, debut, fin, hDebut, hFin, files);
 			absenceEtudiantService.notifierDeclaration(absence, ctx);
-			logService.log(ACTION.DECLARE_ABSENCE, RETCODE.SUCCESS, "Période : " + dateDebut + " - " + dateFin, eppn, null, emargementContext, null);
+			logService.log(ACTION.DECLARE_ABSENCE, RETCODE.SUCCESS, "Période : " + dateDebut + (StringUtils.isNotBlank(heureDebut) ? " " + heureDebut : "")
+					+ " - " + dateFin + (StringUtils.isNotBlank(heureFin) ? " " + heureFin : ""), eppn, null, emargementContext, null);
 			redirectAttributes.addFlashAttribute("absenceDeclared", "absenceDeclared");
 		} else {
 			redirectAttributes.addFlashAttribute("absenceDeclareError", erreur);
@@ -93,5 +99,14 @@ public class UserAbsenceController {
 		SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
 		format.setLenient(false);
 		return format.parse(date);
+	}
+
+	private Date parseHeure(String heure) throws ParseException {
+		if(StringUtils.isBlank(heure)) {
+			return null;
+		}
+		SimpleDateFormat format = new SimpleDateFormat("HH:mm");
+		format.setLenient(false);
+		return format.parse(heure);
 	}
 }

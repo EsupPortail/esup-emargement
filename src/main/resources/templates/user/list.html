@@ -186,7 +186,8 @@
 						</thead>
 						<tbody class="center">
 							<tr th:each="declaration : ${mesDeclarations}">
-								<td th:text="${#dates.format(declaration.dateDebut, 'dd-MM-yyyy') + ' au ' + #dates.format(declaration.dateFin, 'dd-MM-yyyy')}"></td>
+								<td th:with="hDebut=${#dates.format(declaration.heureDebut, 'HH:mm')}, hFin=${#dates.format(declaration.heureFin, 'HH:mm')}"
+									th:text="${#dates.format(declaration.dateDebut, 'dd-MM-yyyy') + (hDebut != null and hDebut != '00:00' ? ' à ' + hDebut : '') + ' au ' + #dates.format(declaration.dateFin, 'dd-MM-yyyy') + (hFin != null and hFin != '23:59' ? ' à ' + hFin : '')}"></td>
 								<td th:text="${declaration.motifAbsence != null ? declaration.motifAbsence.libelle : ''}"></td>
 								<td>
 									<span th:if="${declaration.statutValidation.name() == 'EN_ATTENTE'}" class="badge bg-warning text-dark">En attente</span>
@@ -253,7 +254,18 @@
 										<input type="date" name="dateFin" id="absenceDateFin" class="form-control" required="required" th:min="${absenceDateMinFin}" />
 									</div>
 								</div>
-								<div class="form-text mb-3">Votre absence couvre des journées entières. Elle sera rattachée aux sessions de cette période une fois validée par un gestionnaire.</div>
+								<div class="row">
+									<div class="col-md-6 mb-3">
+										<label for="absenceHeureDebut" class="form-label">Heure de début (premier jour)</label>
+										<input type="time" name="heureDebut" id="absenceHeureDebut" class="form-control" />
+									</div>
+									<div class="col-md-6 mb-3">
+										<label for="absenceHeureFin" class="form-label">Heure de fin (dernier jour)</label>
+										<input type="time" name="heureFin" id="absenceHeureFin" class="form-control" />
+									</div>
+								</div>
+								<div class="form-text mb-1">Sans heure, votre absence couvre des journées entières. Les heures s'appliquent au premier et au dernier jour : l'absence couvre toute la période entre les deux. Elle sera rattachée aux sessions de cette période une fois validée par un gestionnaire.</div>
+								<div class="form-text fw-bold mb-3" id="absenceRecapPeriode"></div>
 								<div class="mb-3">
 									<label for="absenceCommentaire" class="form-label">Commentaire</label>
 									<textarea name="commentaire" id="absenceCommentaire" class="form-control" rows="3"></textarea>

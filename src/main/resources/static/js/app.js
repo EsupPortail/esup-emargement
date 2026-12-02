@@ -316,6 +316,29 @@ function initAbsenceEtudiantForm() {
             dateFin.min = dateDebut.value > dateMinFin ? dateDebut.value : dateMinFin;
         });
     }
+
+    const heureDebut = document.getElementById('absenceHeureDebut');
+    const heureFin = document.getElementById('absenceHeureFin');
+    const recap = document.getElementById('absenceRecapPeriode');
+    if (dateDebut && dateFin && heureDebut && heureFin) {
+        const formatJour = function(valeur) {
+            return valeur ? valeur.split('-').reverse().join('/') : '...';
+        };
+        const majPeriode = function() {
+            const memeJour = dateDebut.value && dateDebut.value === dateFin.value;
+            const horairesIncoherents = memeJour && heureDebut.value && heureFin.value && heureFin.value <= heureDebut.value;
+            heureFin.setCustomValidity(horairesIncoherents ? "L'heure de fin doit être postérieure à l'heure de début." : '');
+            if (recap) {
+                recap.textContent = dateDebut.value && dateFin.value
+                    ? 'Période déclarée : du ' + formatJour(dateDebut.value) + ' à ' + (heureDebut.value || '00:00')
+                        + ' au ' + formatJour(dateFin.value) + ' à ' + (heureFin.value || '23:59')
+                    : '';
+            }
+        };
+        [dateDebut, dateFin, heureDebut, heureFin].forEach(function(champ) {
+            champ.addEventListener('change', majPeriode);
+        });
+    }
 }
 
 function initPersonFormationType() {
