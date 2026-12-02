@@ -3,6 +3,7 @@ package org.esupportail.emargement.web.supervisor;
 import javax.servlet.http.HttpServletResponse;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,8 +25,10 @@ public class SseController {
 	}
 
     @GetMapping("/supervisor/register/{id}")
-    public SseEmitter register(@PathVariable String id, HttpServletResponse response) {
+    public SseEmitter register(@PathVariable String emargementContext, @PathVariable String id, 
+    		Authentication auth, HttpServletResponse response) {
     	response.setHeader("Cache-Control", "no-store");
-        return this.eventBus.createSseEmitter(id, 30_000L, SseEvent.DEFAULT_EVENT, "tc", "total", "refresh", "sl", "customMsg", "nbImportSession", "tagChecker");
+    	String clientId = emargementContext + "|" + auth.getName() + "|" + id;
+        return this.eventBus.createSseEmitter(clientId, 30_000L, SseEvent.DEFAULT_EVENT, "tc", "total", "refresh", "sl", "customMsg", "nbImportSession", "tagChecker");
 	}
 }

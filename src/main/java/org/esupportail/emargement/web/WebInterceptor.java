@@ -88,6 +88,7 @@ public class WebInterceptor implements HandlerInterceptor {
 			modelAndView.addObject("isAdeCampusSurveillantEnabled", appliConfigService.isAdeCampusSurveillantEnabled());
 			modelAndView.addObject("isCalendarEnabled", appliConfigService.isCalendarDisplayed());
 			modelAndView.addObject("isImportExportEnabled", appliConfigService.isImportExportDisplayed());
+			modelAndView.addObject("isTransfertEnabled", appliConfigService.isTransfertEnabled(context));
 			modelAndView.addObject("surveillantTerme", appliConfigService.getSurveillantTerm());
 			modelAndView.addObject("isParticipantEnabled", appliConfigService.isParticipantDisplayed());
 			modelAndView.addObject("isSessionGroupsDisplayed", appliConfigService.isSessionGroupsDisplayed());

@@ -520,6 +520,8 @@ function checkAll() {
     var all = document.getElementById('selectAllCheckbox');
     var hiddenInput = document.getElementById('checkedValues');
     var hiddenInput2 = document.getElementById('checkedValues2');
+    var hiddenInput3 = document.getElementById('checkedValues3');
+
 
     // Helper function to update the hidden input with selected values
     function updateHiddenInput() {
@@ -528,6 +530,9 @@ function checkAll() {
         hiddenInput.value = values.join(',');
         if (hiddenInput2) {
             hiddenInput2.value = values.join(',');
+        }
+        if (hiddenInput3) {
+            hiddenInput3.value = values.join(',');
         }
     }
 
@@ -1381,7 +1386,7 @@ function initQrCodeDisplay() {
 // Une seule connexion SSE par page, partagée entre la page de présence et le compteur d'imports ADE
 let sseSource = null;
 function getEventSource() {
-    if (sseSource == null) {
+    if (sseSource == null && !emargementContextUrl.includes("/all")) {
         sseSource = new EventSource(emargementContextUrl + `/supervisor/register/${ID()}`);
     }
     return sseSource;
@@ -1390,11 +1395,11 @@ function getEventSource() {
 // Page de présence : abonnement SSE et rechargement des blocs
 function initPresencePage() {
     if (document.getElementById('presencePage') == null && document.getElementById('unknownPage') == null) return;
-
-    const eventSource = getEventSource();
+    
     sortDate = (triBadgeage == 'true') ? [0, 'asc'] : [4, 'desc'];
     initTablePresence(sortDate);
-
+	const eventSource = getEventSource();
+	if (eventSource == null) return;  
     eventSource.addEventListener('tc', response => {
         var tagCheck = JSON.parse(response.data);
         if (!tagCheck.isBlacklisted) {
@@ -1517,8 +1522,8 @@ function initPresencePage() {
 
 // Compteur d'imports ADE (SSE)
 function initImportSessionCounter() {
-    if (document.getElementById('nbImportSession') == null) return;
-    const eventSource = getEventSource();
+	const eventSource = getEventSource();
+    if (document.getElementById('nbImportSession') == null || eventSource == null) return;
     eventSource.addEventListener('nbImportSession', response => {
         var total = response.data;
         setText("nbImportSession", "Imports ADE : " + total);
@@ -2436,6 +2441,7 @@ function initAssiduite() {
 
         const searchUrl = document.getElementById('searchUrl');
         const searchUrl2 = document.getElementById('searchUrl2');
+        const searchUrl3 = document.getElementById('searchUrl3');
 
         if (searchUrl) {
             searchUrl.value = window.location.search;
@@ -2443,6 +2449,52 @@ function initAssiduite() {
 
         if (searchUrl2) {
             searchUrl2.value = window.location.search;
+        }
+
+        if (searchUrl3) {
+            searchUrl3.value = window.location.search;
+        }
+
+        const transfertModal = document.getElementById("transfertAssiduiteModal");
+        const transfertForm = document.getElementById("transfertForm");
+
+        if (transfertModal && transfertForm) {
+        
+            const refreshTransfertModal = function() {
+                const noSelection = document.getElementById("checkedValues3").value === "";
+                const isAdd = document.getElementById("actionTransfertAdd").checked;
+                const isManual = document.getElementById("actionTransfertManual").checked;
+                
+                document.getElementById("transfertNoSelection").classList.toggle("d-none", !noSelection);
+            
+                const tagSelect = document.getElementById("tagTransfertSelect");
+                const manualSelect = document.getElementById("tagTransfertManualSelect");
+                
+                document.getElementById("transfertDestBlock").classList.toggle("d-none", isManual);
+                document.getElementById("transfertManualBlock").classList.toggle("d-none", !isManual);
+                
+                tagSelect.disabled = isManual;
+                manualSelect.disabled = !isManual;
+                tagSelect.required = isAdd;
+                manualSelect.required = isManual;
+            
+                if (!isManual) {
+                    const mode = isAdd ? "labelAdd" : "labelCancel";
+                    const label = document.getElementById("tagTransfertLabel");
+                    const emptyOption = document.getElementById("tagTransfertEmptyOption");
+                    
+                    label.textContent = label.dataset[mode];
+                    emptyOption.textContent = emptyOption.dataset[mode];
+                }
+                
+                transfertForm.action = isManual ? transfertForm.dataset.manualAction
+                    : (isAdd ? transfertForm.dataset.addAction : transfertForm.dataset.cancelAction);
+                    
+                document.getElementById("transfertSubmit").disabled = noSelection;
+            };
+    
+            transfertModal.addEventListener("show.bs.modal", refreshTransfertModal);
+            transfertForm.addEventListener("change", refreshTransfertModal);
         }
     }
 }

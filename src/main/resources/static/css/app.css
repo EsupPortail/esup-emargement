@@ -329,6 +329,285 @@ form label {
   white-space: nowrap;
 }
 
+
+/* Mobile : tout en colonne, pleine largeur */
+@media (max-width: 991.98px) {
+  #formSearch > .input-group {
+    width: 100%;
+  }
+}
+
+.form-control.identifiant-locked {
+	background-color: #e9ecef;
+	color: #6c757d;
+}
+
+/* ==========================================================================
+   6. Composants
+   ========================================================================== */
+
+/* ---- Dropdowns : suppression du caret (Bootstrap) ---- */
+.dropdown-toggle::after,
+.dropdown-toggle-no-caret::after {
+	display: none;
+}
+
+/* ---- Pagination ---- */
+a.page-link.active {
+	color: white;
+	background-color: #007BFF;
+}
+
+/* ---- Barre de progression ---- */
+.progress {
+	height: 25px;
+	font-size: 1em;
+}
+
+.bg-aqua,
+.callout.callout-info,
+.modal-info .modal-body {
+	background-color: #00c0ef !important;
+}
+
+/* ==========================================================================
+   7. Plugins : daterangepicker, jstree
+   ========================================================================== */
+.jstree-anchor {
+	white-space: break-spaces !important;
+	height: auto !important;
+}
+
+.daterangepicker,
+.daterangepicker .ranges ul li,
+.daterangepicker .drp-buttons .btn,
+.daterangepicker .calendar-table {
+	font-size: 15px;
+}
+
+
+/* ==========================================================================
+   8. Scan QR code
+   ========================================================================== */
+#qrCodeCam {
+	position: relative;
+}
+
+#loadingMessage {
+	position: absolute;
+	top: 0;
+	left: 0;
+	text-align: center;
+	padding: 40px;
+	background-color: #eee;
+}
+
+#qrCodeScanOk,
+#qrCodeScanUnknown {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: none;
+	text-align: center;
+	width: 100%;
+	font-weight: bold;
+}
+
+#qrCodeScanOk {
+	background-color: lightgreen;
+	border: 2px solid green;
+}
+
+#qrCodeScanUnknown {
+	background-color: rgb(249, 240, 107);
+	border: 2px solid yellow;
+}
+
+#canvas {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+}
+
+#noQRFound {
+	text-align: center;
+}
+
+
+/* ==========================================================================
+   9. Trombinoscope
+   ========================================================================== */
+.silhouette,
+.real-photo {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.real-photo {
+	opacity: 0;
+	transform: scale(0.85);
+	transition: opacity .35s ease, transform .35s ease;
+}
+
+.check-badge {
+	opacity: 0;
+	transform: scale(0.5) translate(50%, -50%);
+	transition: opacity .25s ease, transform .25s ease;
+}
+
+.trombi-grid .card[role="button"] {
+	cursor: pointer;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+/* Hover et focus clavier : uniquement si pas encore émargé */
+.trombi-grid .card[role="button"]:not(.emarge):hover {
+	border-color: #0d6efd;
+	box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+	transform: translateY(-2px);
+}
+
+.trombi-grid .card[role="button"]:not(.emarge):focus-visible {
+	outline: none;
+	border-color: #0d6efd;
+	box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+}
+
+/* État émargé */
+.card.emarge .real-photo {
+	opacity: 1;
+	transform: scale(1);
+}
+
+.card.emarge .silhouette {
+	display: none;
+}
+
+.card.emarge .check-badge {
+	opacity: 1;
+	transform: scale(1) translate(50%, -50%);
+}
+
+.trombi-grid .card.emarge {
+	cursor: default;
+}
+
+@media (min-width: 1200px) {
+	.row-cols-xl-8 > * {
+		flex: 0 0 auto;
+		width: 12.5%; /* 100% / 8 */
+	}
+}
+
+
+/* ==========================================================================
+   10. Aide (offcanvas)
+   ========================================================================== */
+.help-content {
+	font-size: 1.05rem;
+	line-height: 1.6;
+	font-weight: 500;
+}
+
+#offcanvasHelp {
+	--bs-offcanvas-width: 560px;
+}
+
+#offcanvasHelp .offcanvas-header {
+	padding: .9rem 1.5rem;
+}
+
+
+/* ==========================================================================
+   11. Tableau de bord
+   ========================================================================== */
+@media (max-width: 767.98px) {
+	.dashboard-tabs .tab-label {
+		display: none;
+	}
+
+	.dashboard-tabs .nav-link {
+		padding-left: .75rem;
+		padding-right: .75rem;
+	}
+
+    .dashboard-session-info {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+
+}
+
+.btn-transfert {
+	--bs-btn-bg: #3b4754;
+	--bs-btn-border-color: #3b4754;
+	--bs-btn-color: #fff;
+	--bs-btn-hover-bg: #2a333d;
+	--bs-btn-hover-border-color: #2a333d;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-active-bg: #2a333d;
+	--bs-btn-active-color: #fff;
+}
+
+.transfert-choice {
+	cursor: pointer;
+	border: 2px solid #dee2e6;
+	border-radius: .6rem;
+	padding: .9rem;
+	height: 100%;
+	transition: .15s;
+}
+
+.transfert-choice:hover {
+	border-color: #9aa6b2;
+}
+
+.btn-check:checked + .transfert-choice {
+	border-color: #3b4754;
+	background: #eef1f4;
+	box-shadow: 0 0 0 .2rem rgba(59, 71, 84, .15);
+}
+
+.transfert-big {
+	font-size: 1.4rem;
+	color: #3b4754;
+}
+
+.badge-transfert {
+	background: #eef1f4;
+	color: #3b4754;
+	border: 1px solid #c3cbd4;
+	font-weight: 600;
+}
+
+.transfert-list {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: .2rem;
+}
+
+.transfert-pill {
+	display: inline-flex;
+	border-radius: .375rem;
+	overflow: hidden;
+}
+
+.transfert-pill > .badge {
+	border-radius: 0;
+}
+
+.transfert-pill > .badge-transfert {
+	flex: 1 1 auto;
+	text-align: left;
+	border-right: 0;
+	border-radius: .375rem 0 0 .375rem;
+}
+
+
 /* Mobile : tout en colonne, pleine largeur */
 @media (max-width: 991.98px) {
   #formSearch > .input-group {

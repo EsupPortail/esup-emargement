@@ -14,14 +14,19 @@ import org.esupportail.emargement.domain.Absence;
 import org.esupportail.emargement.domain.AssiduiteBean2;
 import org.esupportail.emargement.domain.StoredFile;
 import org.esupportail.emargement.domain.TagCheck;
+import org.esupportail.emargement.domain.TagTransfert;
+import org.esupportail.emargement.domain.dto.ResultatAssiduiteDTO;
 import org.esupportail.emargement.repositories.AbsenceRepository;
 import org.esupportail.emargement.repositories.StoredFileRepository;
 import org.esupportail.emargement.services.AbsenceService;
+import org.esupportail.emargement.services.AppliConfigService;
 import org.esupportail.emargement.services.AssiduiteService;
 import org.esupportail.emargement.services.LogService;
 import org.esupportail.emargement.services.LogService.ACTION;
 import org.esupportail.emargement.services.LogService.RETCODE;
 import org.esupportail.emargement.services.TagCheckService;
+import org.esupportail.emargement.services.TagTransfertEtudiantSessionService;
+import org.esupportail.emargement.services.TagTransfertService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -59,6 +64,15 @@ public class AssiduiteController {
 	
 	@Resource
 	AssiduiteService assiduiteService;
+
+	@Resource
+	TagTransfertService tagTransfertService;
+
+	@Resource
+	AppliConfigService appliConfigService;
+
+	@Resource
+	TagTransfertEtudiantSessionService tagTransfertEtudiantSessionService;
 	
 	@ModelAttribute("active")
 	public static String getActiveMenu() {
@@ -66,9 +80,10 @@ public class AssiduiteController {
 	}
 	
 	@GetMapping(value = "/manager/assiduite")
-	public String list(Model model,
+	public String list(@PathVariable String emargementContext, Model model,
 	                   @Valid AssiduiteBean2 assiduiteBean,
 	                   @RequestParam(required = false) String datesRange) {
+
 
 	    String resolvedRange = datesRange != null ? datesRange
 	                         : LocalDate.now() + "@" + LocalDate.now();
@@ -85,10 +100,19 @@ public class AssiduiteController {
 	    if ("surv".equalsIgnoreCase(assiduiteBean.getTypeIndividu())) {
 	    	assiduiteService.populateModelForSurveillants(model, assiduiteBean, debut, fin);
 	    } else {
-	        tcs = assiduiteService.populateTagChecksForEtudiants(model, assiduiteBean, debut, fin);
+	        ResultatAssiduiteDTO resultatAssiduite = assiduiteService.populateTagChecksForEtudiants(model, assiduiteBean, debut, fin);
+	        tcs = resultatAssiduite.getTagChecks();
+	        model.addAttribute("isTransfertEnabled", resultatAssiduite.isTransfertEnabled());
+	        if (resultatAssiduite.isTransfertEnabled()) {
+	        	model.addAttribute("manualTagTransferts", tagTransfertService.getManualTagTransferts());
+				model.addAttribute("mapTransferts", tagTransfertEtudiantSessionService.findTransfertsParTagCheck(tcs));
+
+	        }
 	    }
 
 	    assiduiteService.populateCommonModel(model, assiduiteBean, tcs, debut, fin, resolvedRange);
+		List<TagTransfert> tagTransferts = tagTransfertService.getAllTagTransferts();
+		model.addAttribute("tagTransferts", tagTransferts);
 	    return "manager/assiduite/index";
 	}
 	

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sd="http://www.thymeleaf.org/spring-data">
+	<head th:replace="fragments/head :: head"></head>
+	<body>
+		<nav th:replace="fragments/menu :: menu(activeMenu)"></nav>
+		<div th:replace="fragments/help :: help"></div>
+		<div class="container-fluid px-3 px-md-4 my-2">
+			<div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2 mb-3">
+				<h2 class="fs-3 mb-0">Services de transfert</h2>
+				<div class="d-flex align-items-center gap-2">
+					<a th:href="@{/{ctx}/admin/tagTransfert?form(ctx=${eContext})}" class="btn btn-primary ms-1 float-end"
+						title="Ajouter un service de transfert">
+						<i class="fa fa-plus fa-lg"></i></a>
+				</div>
+			</div>
+			<div class="alert alert-danger" th:if="${error == 'constrainttError'}">Suppression impossible : le service de transfert <span class="font-weight-bold" th:text="${item}"></span> est utilisé par des transferts d'étudiants.</div>
+			<div class="alert alert-danger" th:if="${error == 'notFound'}">Service de transfert introuvable pour ce contexte.</div>
+			<div class="alert alert-info" th:if="${tagTransfertPage.totalElements == 0}">Aucun service de transfert pour ce contexte.</div>
+			<table class="table table-hover table-striped table-bordered" th:if="${tagTransfertPage.totalElements > 0}">
+				<thead class="center sticky-top">
+					<tr>
+						<th scope="col">Libellé</th>
+						<th scope="col">Code</th>
+						<th class="text-center" scope="col">Manuel</th>
+						<th scope="col" class="no-sort text-center">Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr th:each="tagTransfert : ${tagTransfertPage}">
+						<td th:text="${tagTransfert.libelleTag}"></td>
+						<td th:text="${tagTransfert.codeTag}"></td>
+						<td class="text-center">
+							<i th:class="${tagTransfert.manual} ? 'fa fa-check text-success' : 'fa fa-times text-danger'"></i>
+						</td>
+						<td class="center">
+							<div class="dropdown">
+								<button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
+									<i class="fa-solid fa-ellipsis-vertical"></i>
+								</button>
+								<ul class="dropdown-menu dropdown-menu-end">
+									<li><a class="dropdown-item" th:href="@{/{ctx}/admin/tagTransfert/{id}?form(id=${tagTransfert.id},ctx=${eContext})}">Modifier</a></li>
+									<li><a href="#" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-warning"
+											th:attr="data-bs-target='#modal-warning'+${tagTransfert.id}">Supprimer</a></li>
+								</ul>
+							</div>
+							<div class="modal modal-warning fade in" th:id="modal-warning+${tagTransfert.id}">
+								<div class="modal-dialog">
+									<div class="modal-content">
+										<form id="command" th:action="@{/{ctx}/admin/tagTransfert/{id}(id=${tagTransfert.id},ctx=${eContext})}" method="POST">
+											<input type="hidden" name="_method" value="delete" />
+											<div class="modal-header">
+												<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+											</div>
+											<div class="modal-body">
+												<div class="alert alert-danger text-center">
+													Confirmez-vous la suppression du service de transfert : <br />
+													<span th:text="${tagTransfert.libelleTag}" class="fw-bold"></span> ?
+												</div>
+											</div>
+											<div class="modal-footer">
+												<button type="button" class="btn btn-outline pull-left" data-bs-dismiss="modal">Fermer</button>
+												<button type="submit" class="btn btn-outline pull-left btn-danger">Valider</button>
+											</div>
+										</form>
+									</div>
+								</div>
+							</div>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<nav th:replace="fragments/pagination :: pagination"></nav>
+		</div>
+		<footer th:replace="fragments/footer :: footer"></footer>
+	</body>
+</html>

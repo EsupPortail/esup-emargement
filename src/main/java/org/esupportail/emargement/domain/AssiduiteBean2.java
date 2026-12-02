@@ -50,6 +50,10 @@ public class AssiduiteBean2 {
 
 	boolean formaSup;
 
+	Long tagTransfertId;
+
+	String tagTransfertStatutId;
+
     private Long motifAbsenceId;
 
     public Long getMotifAbsenceId() {
@@ -242,5 +246,21 @@ public class AssiduiteBean2 {
 
 	public void setFormaSup(boolean formaSup) {
 		this.formaSup = formaSup;
+	}
+
+	public Long getTagTransfertId() {
+		return tagTransfertId;
+	}
+
+	public void setTagTransfertId(Long tagTransfertId) {
+		this.tagTransfertId = tagTransfertId;
+	}
+
+	public String getTagTransfertStatutId() {
+		return tagTransfertStatutId;
+	}
+
+	public void setTagTransfertStatutId(String tagTransfertStatutId) {
+		this.tagTransfertStatutId = tagTransfertStatutId;
 	}
 }
