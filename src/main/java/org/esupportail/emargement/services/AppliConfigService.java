@@ -84,7 +84,7 @@ public class AppliConfigService {
 		ATTESTATION_TEXTE, TRI_BADGEAGE_ALPHA, QRCODE_CHANGE, DISPLAY_TAGCHECKER, SCROLL_TOP, DISPLAY_CALENDAR, ADE_MEMBER_ATTRIBUTE, DISPLAY_IMPORTEXPORT,
 		LIST_IMPORTEXPORT, SURVEILLANT_TERM, ENABLE_PARTICIPANT, ENABLE_COMMUNICATION, ADE_UPDATE_CAPACITE_SALLE, ADE_LIMIT_QUERIES, ADE_SUPERGROUPE,ADE_FORMATION,
 		ADE_INSTRUCTOR_MANAGER, PARTICIPANT_TERM, ADE_CHECK_ORPHANS, DISPLAY_SESSION_GROUPS, DISPLAY_TAGCHECKERS_LIST, ENABLE_TROMBIVIEW,
-		ABSENCEETUDIANT_ENABLED, ABSENCEETUDIANT_DELAI_JOURS, ABSENCEETUDIANT_JUSTIFICATIF_OBLIGATOIRE, ABSENCEETUDIANT_NOTIF_GESTIONNAIRE, ADE_REGIME_CHOICE
+		ABSENCEETUDIANT_ENABLED, ABSENCEETUDIANT_DELAI_JOURS, ABSENCEETUDIANT_JUSTIFICATIF_OBLIGATOIRE, ABSENCEETUDIANT_NOTIF_GESTIONNAIRE, ADE_REGIME_CHOICE, ENABLE_TRANSFERT
 	}
 	
 	public List<String> getTypes() {
@@ -101,6 +101,13 @@ public class AppliConfigService {
 	protected AppliConfig getAppliConfigByKeyAndContext(AppliConfigKey appliConfigKey, Context context) {
 		if(!appliConfigRepository.findAppliConfigByKeyAndContext(appliConfigKey.name(), context).isEmpty()) {
 			return	appliConfigRepository.findAppliConfigByKeyAndContext(appliConfigKey.name(), context).get(0);
+		}
+		return null;
+	}
+
+	protected AppliConfig getAppliConfigByKeyAndContextId(AppliConfigKey appliConfigKey, Long contextId) {
+		if(!appliConfigRepository.findAppliConfigByKeyAndContextId(appliConfigKey.name(), contextId).isEmpty()) {
+			return	appliConfigRepository.findAppliConfigByKeyAndContextId(appliConfigKey.name(), contextId).get(0);
 		}
 		return null;
 	}
@@ -531,6 +538,18 @@ public class AppliConfigService {
 					.collect(Collectors.toCollection(ArrayList::new));
 		}
 		return new ArrayList<>();
+	}
+
+	@Cacheable(value = APPLI_CONFIG_CACHE, key = "'isTransfertEnabled' + #emargementContext")
+	public Boolean isTransfertEnabled(String emargementContext) {
+		AppliConfig appliConfig = getAppliConfigByKey(AppliConfigKey.ENABLE_TRANSFERT);
+		return appliConfig!=null && "true".equalsIgnoreCase(appliConfig.getValue());
+	}
+
+	@Cacheable(value = APPLI_CONFIG_CACHE, key = "'isTransfertEnabled:' + (#contextId == null ? 'null' : #contextId)")
+	public Boolean isTransfertEnabled(Long contextId) {
+		AppliConfig appliConfig = getAppliConfigByKeyAndContextId(AppliConfigKey.ENABLE_TRANSFERT, contextId);
+		return appliConfig!=null && "true".equalsIgnoreCase(appliConfig.getValue());
 	}
 
 	public List <AppliConfigKey> checkAppliconfig(Context context) {

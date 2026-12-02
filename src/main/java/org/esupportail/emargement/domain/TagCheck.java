@@ -1,5 +1,7 @@
 package org.esupportail.emargement.domain;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
@@ -9,12 +11,15 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.ManyToOne;
+import javax.persistence.OneToMany;
 import javax.persistence.Transient;
 
 import org.hibernate.annotations.Filter;
 import org.hibernate.annotations.FilterDef;
 import org.hibernate.annotations.ParamDef;
 import org.springframework.format.annotation.DateTimeFormat;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @FilterDef(name = "contextFilter", parameters = {@ParamDef(name = "context", type = "long")})
@@ -101,6 +106,10 @@ public class TagCheck implements ContextSupport {
 
     @Transient
     private String email;
+
+	@JsonIgnore
+	@OneToMany(mappedBy = "tagCheck")
+	private List<TagTransfertEtudiantSession> tagTransfertEtudiantSessions = new ArrayList<>();
 
 	public Long getId() {
 		return id;
@@ -317,4 +326,13 @@ public class TagCheck implements ContextSupport {
 	public void setEmail(String email) {
 		this.email = email;
 	}
+
+	public List<TagTransfertEtudiantSession> getTagTransfertEtudiantSessions() {
+		return tagTransfertEtudiantSessions;
+	}
+
+	public void setTagTransfertEtudiantSessions(List<TagTransfertEtudiantSession> tagTransfertEtudiantSessions) {
+		this.tagTransfertEtudiantSessions = tagTransfertEtudiantSessions;
+	}
+
 }

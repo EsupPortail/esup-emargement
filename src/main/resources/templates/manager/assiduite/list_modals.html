@@ -74,4 +74,72 @@
 			</div>
 	    </div>
 	</div>
+	<div th:if="${isTransfertEnabled}" class="modal fade" id="transfertAssiduiteModal" tabindex="-1" aria-labelledby="transfertAssiduite" aria-hidden="true">
+		<div class="modal-dialog modal-lg">
+			<div class="modal-content">
+				<form action="#" th:action="@{/{ctx}/manager/transferts(ctx=${eContext})}" method="post" id="transfertForm"
+					th:data-add-action="@{/{ctx}/manager/transferts(ctx=${eContext})}"
+					th:data-cancel-action="@{/{ctx}/manager/transferts/delete(ctx=${eContext})}"
+					th:data-manual-action="@{/{ctx}/manager/transferts/manual(ctx=${eContext})}">
+					<div class="modal-header">
+						<h1 class="modal-title fs-5">Gestion des transferts</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<div id="transfertNoSelection" class="alert alert-danger fw-bold d-none">Aucune ligne sélectionnée : cochez des lignes dans le tableau.</div>
+						<div class="fw-semibold mb-2">1. Que voulez-vous faire ?</div>
+						<div class="row g-2 mb-3">
+							<div class="col-md-4">
+								<input type="radio" class="btn-check" name="actionTransfert" id="actionTransfertAdd" value="add" checked>
+								<label class="transfert-choice d-flex gap-3 align-items-center" for="actionTransfertAdd">
+									<i class="fa-solid fa-tag transfert-big"></i>
+									<span><strong>Marquer « à transférer »</strong><br><small class="text-muted">Ajoute le tag vers une destination</small></span>
+								</label>
+							</div>
+							<div class="col-md-4">
+								<input type="radio" class="btn-check" name="actionTransfert" id="actionTransfertCancel" value="cancel">
+								<label class="transfert-choice d-flex gap-3 align-items-center" for="actionTransfertCancel">
+									<i class="fa-solid fa-tag transfert-big text-danger"></i><i class="fa-solid fa-xmark text-danger" style="margin-left:-1.6rem;margin-top:1rem"></i>
+									<span><strong>Annuler un tag</strong><br><small class="text-muted">Retire un tag (ou tous) des lignes non transférées</small></span>
+								</label>
+							</div>
+							<div class="col-md-4">
+								<input type="radio" class="btn-check" name="actionTransfert" id="actionTransfertManual" value="manual"
+									th:disabled="${#lists.isEmpty(manualTagTransferts)}">
+								<label class="transfert-choice d-flex gap-3 align-items-center" for="actionTransfertManual"
+									th:classappend="${#lists.isEmpty(manualTagTransferts)} ? 'opacity-50'">
+									<i class="fa-solid fa-circle-check transfert-big text-success"></i>
+									<span><strong>Transférer manuellement</strong><br>
+										<small class="text-muted" th:text="${#lists.isEmpty(manualTagTransferts)} ? 'Aucun tag manuel disponible' : 'Passe les tags « à transférer » en « transféré »'"></small></span>
+								</label>
+							</div>
+						</div>
+						<div id="transfertDestBlock">
+							<label for="tagTransfertSelect" class="fw-semibold mb-2" id="tagTransfertLabel"
+								data-label-add="2. Vers quel organisme ?" data-label-cancel="2. Quel tag retirer ?">2. Vers quel organisme ?</label>
+							<select id="tagTransfertSelect" name="id" class="form-select" required="required">
+								<option value="" id="tagTransfertEmptyOption"
+									data-label-add="----Choisir----" data-label-cancel="Tous les tags">----Choisir----</option>
+								<option th:each="tagTransfert : ${tagTransferts}" th:value="${tagTransfert.id}" th:text="${tagTransfert.libelleTag}"></option>
+							</select>
+						</div>
+						<div id="transfertManualBlock" class="d-none">
+							<label for="tagTransfertManualSelect" class="fw-semibold mb-2">2. Quel tag transférer manuellement ?</label>
+							<select id="tagTransfertManualSelect" name="id" class="form-select" disabled="disabled">
+								<option value="">----Choisir----</option>
+								<option th:each="tagTransfert : ${manualTagTransferts}" th:value="${tagTransfert.id}" th:text="${tagTransfert.libelleTag}"></option>
+							</select>
+							<small class="text-muted d-block mt-1">Seules les lignes « à transférer » avec ce tag seront passées en « transféré ».</small>
+						</div>
+						<input type="hidden" name="idListTagChecks" id="checkedValues3" />
+						<input type="hidden" name="searchUrl" id="searchUrl3" />
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+						<button type="submit" class="btn btn-success" id="transfertSubmit">Valider</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
 </div>

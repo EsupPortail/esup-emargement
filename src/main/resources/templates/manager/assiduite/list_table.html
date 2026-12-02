@@ -20,6 +20,7 @@
 					<th class="text-center">Cumul (heures)</th>
 					<th class="text-center">Cumul (jours)</th>
 					<th class="text-center">Cumul (sessions)</th>
+					<th th:if="${isTransfertEnabled}" class="text-center">Transfert</th>
 				</tr>
 			</thead>
 			<tbody th:if="${absencesPage != null and absencesPage.size() > 0 }">
@@ -63,6 +64,7 @@
 					<td class="text-center" th:text="${mapTcs.get(tc.person.eppn)}"></td>
 					<td class="text-center" th:text="${mapDays.get(tc.person.eppn)}"></td>
 					<td class="text-center" th:text="${mapSessions.get(tc.person.eppn)}"></td>
+					<td th:replace="~{manager/assiduite/list_table :: transfertCell(${mapTransferts?.get(tc.id)})}"></td>
 				</tr>
 			</tbody>
 		</table>
@@ -198,6 +200,7 @@
                     <th>Groupe</th>
                     <th class="text-center">État</th>
                     <th class="text-center">Absence / Motif</th>
+                    <th th:if="${isTransfertEnabled}" class="text-center">Transfert</th>
                 </tr>
             </thead>
             <tbody th:if="${absencesPage != null and absencesPage.size() > 0 }">
@@ -240,6 +243,7 @@
                         </th:block>
                         <span th:if="${tc.absence == null}">-</span>
                     </td>
+                    <td th:replace="~{manager/assiduite/list_table :: transfertCell(${mapTransferts?.get(tc.id)})}"></td>
                 </tr>
             </tbody>
         </table>
@@ -263,6 +267,7 @@
                     <th class="text-center">Cumul (heures)</th>
                     <th class="text-center">Cumul (jours)</th>
                     <th class="text-center">Cumul (sessions)</th>
+                    <th th:if="${isTransfertEnabled}" class="text-center">Transfert</th>
                 </tr>
             </thead>
             <tbody th:if="${absencesPage != null and absencesPage.size() > 0 }">
@@ -291,6 +296,7 @@
                     <td class="text-center" th:text="${mapTcs.get(tc.person.eppn)}"></td>
                     <td class="text-center" th:text="${mapDays.get(tc.person.eppn)}"></td>
                     <td class="text-center" th:text="${mapSessions.get(tc.person.eppn)}"></td>
+                    <td th:replace="~{manager/assiduite/list_table :: transfertCell(${mapTransferts?.get(tc.id)})}"></td>
                 </tr>
             </tbody>
         </table>
@@ -308,5 +314,20 @@
 				<span th:if="${person.formasupLinked}" class="badge rounded-pill bg-success" title="FormaSup">FS</span>
 			</th:block>
 		</td>
+		<td th:fragment="transfertCell(ttesList)" th:if="${isTransfertEnabled}" class="text-center text-nowrap">
+		<div th:if="${ttesList != null and !ttesList.isEmpty()}" class="transfert-list">
+			<span th:each="ttes : ${ttesList}" class="transfert-pill" data-bs-toggle="tooltip"
+				th:with="userMaj=${ttes.dateModif != null ? ttes.userModif : ttes.userCreation}"
+				th:title="${ttes.tagTransfert.libelleTag + ' · ' + ttes.tagTransfertStatut.libelle
+					+ ' - Maj le ' + #temporals.format(ttes.dateModif != null ? ttes.dateModif : ttes.dateCreation, 'dd/MM/yy HH:mm')
+					+ (userMaj != null ? ' par ' + userMaj.eppn : '')}">
+				<span class="badge badge-transfert" th:text="${ttes.tagTransfert.libelleTag}"></span><span class="badge" th:text="${ttes.tagTransfertStatut.libelle}"
+					th:with="statut=${ttes.tagTransfertStatut.id}"
+					th:classappend="${statut == T(org.esupportail.emargement.services.TagTransfertEtudiantSessionService).STATUT_TRANSFERE ? 'text-bg-success'
+						: (statut == T(org.esupportail.emargement.services.TagTransfertEtudiantSessionService).STATUT_A_TRANSFERER
+							or statut == T(org.esupportail.emargement.services.TagTransfertEtudiantSessionService).STATUT_TRANSF_AUTRE ? 'text-bg-warning' : 'text-bg-danger')}"></span>
+			</span>
+		</div>
+	</td>
 	</th:block>
 </div>
