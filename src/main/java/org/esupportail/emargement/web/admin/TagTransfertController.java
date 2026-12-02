@@ -1,4 +1,4 @@
-package org.esupportail.emargement.web.manager;
+package org.esupportail.emargement.web.admin;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -42,7 +42,7 @@ public class TagTransfertController {
 		return "tagTransfert";
 	}
 
-	@GetMapping(value = "/manager/tagTransfert")
+	@GetMapping(value = "/admin/tagTransfert")
 	public String list(@PathVariable String emargementContext, Model uiModel,
 			@PageableDefault(size = 20, direction = Direction.ASC, sort = "libelleTag") Pageable pageable) {
 		String disabled = redirectIfDisabled(emargementContext);
@@ -50,20 +50,20 @@ public class TagTransfertController {
 			return disabled;
 		}
 		uiModel.addAttribute("tagTransfertPage", tagTransfertService.getTagTransferts(pageable));
-		return "manager/tagTransfert/list";
+		return "admin/tagTransfert/list";
 	}
 
-	@GetMapping(value = "/manager/tagTransfert", params = "form", produces = "text/html")
+	@GetMapping(value = "/admin/tagTransfert", params = "form", produces = "text/html")
 	public String createForm(@PathVariable String emargementContext, Model uiModel) {
 		String disabled = redirectIfDisabled(emargementContext);
 		if (disabled != null) {
 			return disabled;
 		}
 		uiModel.addAttribute("tagTransfert", new TagTransfert());
-		return "manager/tagTransfert/create";
+		return "admin/tagTransfert/create";
 	}
 
-	@PostMapping("/manager/tagTransfert/create")
+	@PostMapping("/admin/tagTransfert/create")
 	public String create(@PathVariable String emargementContext, @Valid TagTransfert tagTransfert,
 			BindingResult bindingResult, Model uiModel) {
 		String disabled = redirectIfDisabled(emargementContext);
@@ -72,14 +72,14 @@ public class TagTransfertController {
 		}
 		if (bindingResult.hasErrors()) {
 			uiModel.addAttribute("tagTransfert", tagTransfert);
-			return "manager/tagTransfert/create";
+			return "admin/tagTransfert/create";
 		}
 		TagTransfert created = tagTransfertService.createTagTransfert(tagTransfert);
 		log.info("Création du service de transfert {} ({})", created.getLibelleTag(), created.getCodeTag());
-		return String.format("redirect:/%s/manager/tagTransfert", emargementContext);
+		return String.format("redirect:/%s/admin/tagTransfert", emargementContext);
 	}
 
-	@GetMapping(value = "/manager/tagTransfert/{id}", params = "form", produces = "text/html")
+	@GetMapping(value = "/admin/tagTransfert/{id}", params = "form", produces = "text/html")
 	public String updateForm(@PathVariable String emargementContext, @PathVariable Long id, Model uiModel) {
 		String disabled = redirectIfDisabled(emargementContext);
 		if (disabled != null) {
@@ -87,13 +87,13 @@ public class TagTransfertController {
 		}
 		TagTransfert tagTransfert = tagTransfertService.getTagTransfert(id);
 		if (tagTransfert == null) {
-			return String.format("redirect:/%s/manager/tagTransfert", emargementContext);
+			return String.format("redirect:/%s/admin/tagTransfert", emargementContext);
 		}
 		uiModel.addAttribute("tagTransfert", tagTransfert);
-		return "manager/tagTransfert/update";
+		return "admin/tagTransfert/update";
 	}
 
-	@PostMapping("/manager/tagTransfert/update/{id}")
+	@PostMapping("/admin/tagTransfert/update/{id}")
 	public String update(@PathVariable String emargementContext, @PathVariable Long id, @Valid TagTransfert tagTransfert,
 			BindingResult bindingResult, Model uiModel) {
 		String disabled = redirectIfDisabled(emargementContext);
@@ -103,17 +103,17 @@ public class TagTransfertController {
 		if (bindingResult.hasErrors()) {
 			tagTransfert.setId(id);
 			uiModel.addAttribute("tagTransfert", tagTransfert);
-			return "manager/tagTransfert/update";
+			return "admin/tagTransfert/update";
 		}
 		TagTransfert updated = tagTransfertService.updateTagTransfert(id, tagTransfert);
 		if (updated == null) {
-			return String.format("redirect:/%s/manager/tagTransfert", emargementContext);
+			return String.format("redirect:/%s/admin/tagTransfert", emargementContext);
 		}
 		log.info("Modification du service de transfert {} ({})", updated.getLibelleTag(), updated.getCodeTag());
-		return String.format("redirect:/%s/manager/tagTransfert", emargementContext);
+		return String.format("redirect:/%s/admin/tagTransfert", emargementContext);
 	}
 
-	@PostMapping(value = "/manager/tagTransfert/{id}")
+	@PostMapping(value = "/admin/tagTransfert/{id}")
 	public String delete(@PathVariable String emargementContext, @PathVariable Long id, final RedirectAttributes redirectAttributes) {
 		String disabled = redirectIfDisabled(emargementContext);
 		if (disabled != null) {
@@ -122,7 +122,7 @@ public class TagTransfertController {
 		TagTransfert tagTransfert = tagTransfertService.getTagTransfert(id);
 		if (tagTransfert == null) {
 			redirectAttributes.addFlashAttribute("error", "notFound");
-			return String.format("redirect:/%s/manager/tagTransfert", emargementContext);
+			return String.format("redirect:/%s/admin/tagTransfert", emargementContext);
 		}
 		try {
 			tagTransfertService.deleteTagTransfert(tagTransfert);
@@ -132,7 +132,7 @@ public class TagTransfertController {
 			redirectAttributes.addFlashAttribute("item", tagTransfert.getLibelleTag());
 			redirectAttributes.addFlashAttribute("error", "constrainttError");
 		}
-		return String.format("redirect:/%s/manager/tagTransfert", emargementContext);
+		return String.format("redirect:/%s/admin/tagTransfert", emargementContext);
 	}
 
 	private String redirectIfDisabled(String emargementContext) {

@@ -8,7 +8,7 @@
 			<div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2 mb-3">
 				<h2 class="fs-3 mb-0">Services de transfert</h2>
 				<div class="d-flex align-items-center gap-2">
-					<a th:href="@{/{ctx}/manager/tagTransfert?form(ctx=${eContext})}" class="btn btn-primary ms-1 float-end"
+					<a th:href="@{/{ctx}/admin/tagTransfert?form(ctx=${eContext})}" class="btn btn-primary ms-1 float-end"
 						title="Ajouter un service de transfert">
 						<i class="fa fa-plus fa-lg"></i></a>
 				</div>
@@ -38,7 +38,7 @@
 									<i class="fa-solid fa-ellipsis-vertical"></i>
 								</button>
 								<ul class="dropdown-menu dropdown-menu-end">
-									<li><a class="dropdown-item" th:href="@{/{ctx}/manager/tagTransfert/{id}?form(id=${tagTransfert.id},ctx=${eContext})}">Modifier</a></li>
+									<li><a class="dropdown-item" th:href="@{/{ctx}/admin/tagTransfert/{id}?form(id=${tagTransfert.id},ctx=${eContext})}">Modifier</a></li>
 									<li><a href="#" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-warning"
 											th:attr="data-bs-target='#modal-warning'+${tagTransfert.id}">Supprimer</a></li>
 								</ul>
@@ -46,7 +46,7 @@
 							<div class="modal modal-warning fade in" th:id="modal-warning+${tagTransfert.id}">
 								<div class="modal-dialog">
 									<div class="modal-content">
-										<form id="command" th:action="@{/{ctx}/manager/tagTransfert/{id}(id=${tagTransfert.id},ctx=${eContext})}" method="POST">
+										<form id="command" th:action="@{/{ctx}/admin/tagTransfert/{id}(id=${tagTransfert.id},ctx=${eContext})}" method="POST">
 											<input type="hidden" name="_method" value="delete" />
 											<div class="modal-header">
 												<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
