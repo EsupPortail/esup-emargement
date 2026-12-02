@@ -405,7 +405,7 @@ public class AdeService {
 						se.setIsGroupeDisplayed(true);
 					}
 					i++;
-					dataEmitterService.sendDataImport(String.valueOf(i).concat("/").concat(total));
+					dataEmitterService.sendDataImport(String.valueOf(i).concat("/").concat(total), emargementContext);
 					if(update && isUpdateOk){
 						maj++;
 					}
@@ -1107,7 +1107,7 @@ public class AdeService {
 						groupes.add(groupe.getId());
 					}
 				}
-				dataEmitterService.sendDataImport("0/".concat(String.valueOf(beans.size())));
+				dataEmitterService.sendDataImport("0/".concat(String.valueOf(beans.size())), emargementContext);
 				nbImports = saveEvents(beans, sessionId, emargementContext, campus, idProject, update, null, groupes, dureeMax);
 			} else {
 				log.info("Aucun évènement à importer");
