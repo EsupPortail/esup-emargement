@@ -15,6 +15,9 @@ const WILLIAM = 'william@example.org';
 const AVERELL = 'averell@example.org';
 const MA = 'ma@example.org';
 const LUCKY = 'lucky@example.org';
+const TAG_TRANSFERT_LIBELLE = 'transfertPlaywright';
+const TAG_TRANSFERT_LIBELLE_MODIFIE = 'transfertPlaywrightModifie';
+const TAG_TRANSFERT_A_SUPPRIMER = 'transfertPlaywrightASupprimer';
 
 // Variables partagées entre les tests (mode serial)
 let sessionDate;
@@ -64,6 +67,35 @@ async function setBooleanConfig(page, category, key, value, contextKey = CONTEXT
   await row.getByRole('link', { name: 'Modifier', exact: true }).click();
   await page.locator(value ? '#boolTrue' : '#boolFalse').check();
   await page.getByRole('button', { name: 'Valider', exact: true }).click();
+}
+
+function tagTransfertRow(page, libelle) {
+  return page.locator('table tbody tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^${libelle}$`) }) });
+}
+
+async function createTagTransfert(page, libelle, code, manual) {
+  await page.goto(`/${CONTEXT_KEY}/admin/tagTransfert`);
+  await page.locator('a[title="Ajouter un service de transfert"]').click();
+  await page.locator('input[name="libelleTag"]').fill(libelle);
+  await page.locator('input[name="codeTag"]').fill(code);
+  await page.locator('#manual').setChecked(manual);
+  await page.locator('input[type="submit"][value="Valider"]').click();
+  await page.waitForURL(`**/${CONTEXT_KEY}/admin/tagTransfert`);
+  await expect(tagTransfertRow(page, libelle)).toHaveCount(1);
+}
+
+async function openTransfertModal(page, eppns) {
+  for (const eppn of eppns) {
+    await page.locator('table.assiduite tbody tr', { hasText: eppn }).locator('input.checkboxes').check();
+  }
+  await page.locator('a[data-bs-target="#transfertAssiduiteModal"]').click();
+  const modal = page.locator('#transfertAssiduiteModal');
+  await expect(modal).toBeVisible();
+  return modal;
+}
+
+function transfertCell(page, eppn) {
+  return page.locator('table.assiduite tbody tr', { hasText: eppn }).locator('td').last();
 }
 
 async function createCampus(page) {
@@ -462,4 +494,87 @@ test('Un étudiant justifie une absence injustifiée et voit la validation du ge
   await expect(studentDeclaration.getByText('Validée', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Historique', exact: true }).click();
   await expect(sessionRow.getByText(motif, { exact: true })).toBeVisible();
+});
+
+test('Services de transfert : création manuelle, modification, création puis suppression', async ({ page, baseURL }) => {
+  await loginWithCas(page, USERNAME, baseURL);
+  await setBooleanConfig(page, 'AFFICHAGE', 'ENABLE_TRANSFERT', true);
+
+  // Le menu admin propose désormais les services de transfert
+  await page.goto(`/${CONTEXT_KEY}/dashboard`);
+  await expect(page.locator('a.dropdown-item', { hasText: 'Services Transferts' })).toHaveCount(1);
+
+  await createTagTransfert(page, TAG_TRANSFERT_LIBELLE, 'PW_CODE', true);
+  await expect(tagTransfertRow(page, TAG_TRANSFERT_LIBELLE).locator('td').nth(2).locator('i.fa-check')).toBeVisible();
+
+  // Modification : libellé et code changés, manuel conservé
+  const row = tagTransfertRow(page, TAG_TRANSFERT_LIBELLE);
+  await row.locator('.dropdown-toggle').click();
+  await row.locator('a.dropdown-item', { hasText: 'Modifier' }).click();
+  await expect(page.locator('#manual')).toBeChecked();
+  await page.locator('input[name="libelleTag"]').fill(TAG_TRANSFERT_LIBELLE_MODIFIE);
+  await page.locator('input[name="codeTag"]').fill('PW_CODE_MODIF');
+  await page.locator('input[type="submit"][value="Valider"]').click();
+  await page.waitForURL(`**/${CONTEXT_KEY}/admin/tagTransfert`);
+  const updatedRow = tagTransfertRow(page, TAG_TRANSFERT_LIBELLE_MODIFIE);
+  await expect(updatedRow.locator('td').nth(1)).toHaveText('PW_CODE_MODIF');
+  await expect(updatedRow.locator('td').nth(2).locator('i.fa-check')).toBeVisible();
+  await expect(tagTransfertRow(page, TAG_TRANSFERT_LIBELLE)).toHaveCount(0);
+
+  // Création d'un second service puis suppression via la modale
+  await createTagTransfert(page, TAG_TRANSFERT_A_SUPPRIMER, 'PW_DEL', false);
+  const deleteRow = tagTransfertRow(page, TAG_TRANSFERT_A_SUPPRIMER);
+  await expect(deleteRow.locator('td').nth(2).locator('i.fa-times')).toBeVisible();
+  await deleteRow.locator('.dropdown-toggle').click();
+  await deleteRow.locator('a.dropdown-item', { hasText: 'Supprimer' }).click();
+  const modal = deleteRow.locator('.modal-warning');
+  await expect(modal).toBeVisible();
+  await modal.locator('button[type="submit"]').click();
+  await page.waitForURL(`**/${CONTEXT_KEY}/admin/tagTransfert`);
+  await expect(tagTransfertRow(page, TAG_TRANSFERT_A_SUPPRIMER)).toHaveCount(0);
+  await expect(tagTransfertRow(page, TAG_TRANSFERT_LIBELLE_MODIFIE)).toHaveCount(1);
+});
+
+test('Assiduité : transfert d’un absent et d’un présent, transfert manuel de l’un et annulation de l’autre', async ({ page, baseURL }) => {
+  await loginWithCas(page, USERNAME, baseURL);
+
+  // MA est présente (émargée par WILLIAM), JACK n'est ni l'un ni l'autre
+  await addTagCheck(page, sessionId, JACK);
+
+  const assiduiteUrl = `/${CONTEXT_KEY}/manager/assiduite?situation=all&typeIndividu=etu`;
+  await page.goto(assiduiteUrl);
+  for (const eppn of [AVERELL, MA, JACK]) {
+    await expect(page.locator('table.assiduite tbody tr', { hasText: eppn })).toBeVisible();
+  }
+
+  // Marquer « à transférer » : JACK, non émargé et sans absence, est ignoré
+  let modal = await openTransfertModal(page, [AVERELL, MA, JACK]);
+  await modal.locator('label[for="actionTransfertAdd"]').click();
+  await modal.locator('#tagTransfertSelect').selectOption({ label: TAG_TRANSFERT_LIBELLE_MODIFIE });
+  await modal.locator('#transfertSubmit').click();
+  await page.waitForURL(/\/manager\/assiduite/);
+  for (const eppn of [AVERELL, MA]) {
+    await expect(transfertCell(page, eppn).locator('.badge-transfert')).toHaveText(TAG_TRANSFERT_LIBELLE_MODIFIE);
+    await expect(transfertCell(page, eppn).locator('.badge.text-bg-warning')).toBeVisible();
+  }
+  await expect(transfertCell(page, JACK).locator('.transfert-pill')).toHaveCount(0);
+
+  // Transfert manuel d'AVERELL
+  modal = await openTransfertModal(page, [AVERELL]);
+  await modal.locator('label[for="actionTransfertManual"]').click();
+  await expect(modal.locator('#transfertManualBlock')).toBeVisible();
+  await modal.locator('#tagTransfertManualSelect').selectOption({ label: TAG_TRANSFERT_LIBELLE_MODIFIE });
+  await modal.locator('#transfertSubmit').click();
+  await page.waitForURL(/\/manager\/assiduite/);
+  await expect(transfertCell(page, AVERELL).locator('.badge.text-bg-success')).toBeVisible();
+  await expect(transfertCell(page, MA).locator('.badge.text-bg-warning')).toBeVisible();
+
+  // Annulation du tag de MA
+  modal = await openTransfertModal(page, [MA]);
+  await modal.locator('label[for="actionTransfertCancel"]').click();
+  await modal.locator('#tagTransfertSelect').selectOption({ label: TAG_TRANSFERT_LIBELLE_MODIFIE });
+  await modal.locator('#transfertSubmit').click();
+  await page.waitForURL(/\/manager\/assiduite/);
+  await expect(transfertCell(page, MA).locator('.transfert-pill')).toHaveCount(0);
+  await expect(transfertCell(page, AVERELL).locator('.badge.text-bg-success')).toBeVisible();
 });
