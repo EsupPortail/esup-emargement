@@ -1358,7 +1358,7 @@ function initQrCodeDisplay() {
 // Une seule connexion SSE par page, partagée entre la page de présence et le compteur d'imports ADE
 let sseSource = null;
 function getEventSource() {
-    if (sseSource == null) {
+    if (sseSource == null && !emargementContextUrl.includes("/all")) {
         sseSource = new EventSource(emargementContextUrl + `/supervisor/register/${ID()}`);
     }
     return sseSource;
@@ -1367,11 +1367,11 @@ function getEventSource() {
 // Page de présence : abonnement SSE et rechargement des blocs
 function initPresencePage() {
     if (document.getElementById('presencePage') == null && document.getElementById('unknownPage') == null) return;
-
-    const eventSource = getEventSource();
+    
     sortDate = (triBadgeage == 'true') ? [0, 'asc'] : [4, 'desc'];
     initTablePresence(sortDate);
-
+	const eventSource = getEventSource();
+	if (eventSource == null) return;  
     eventSource.addEventListener('tc', response => {
         var tagCheck = JSON.parse(response.data);
         if (!tagCheck.isBlacklisted) {
@@ -1494,8 +1494,8 @@ function initPresencePage() {
 
 // Compteur d'imports ADE (SSE)
 function initImportSessionCounter() {
-    if (document.getElementById('nbImportSession') == null) return;
-    const eventSource = getEventSource();
+	const eventSource = getEventSource();
+    if (document.getElementById('nbImportSession') == null || eventSource == null) return;
     eventSource.addEventListener('nbImportSession', response => {
         var total = response.data;
         setText("nbImportSession", "Imports ADE : " + total);
