@@ -104,6 +104,11 @@ public class ContextUserDetails implements UserDetails {
 		return true;
 	}
 
+	/** Rôles de l'utilisateur dans chaque contexte (clé = clé du contexte). */
+	public Map<String, Set<GrantedAuthority>> getContextAuthorities() {
+		return contextAuthorities;
+	}
+
 	public List<String> getAvailableContexts() {
 		return availableContexts;
 	}

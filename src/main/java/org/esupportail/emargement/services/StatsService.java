@@ -1,5 +1,6 @@
 package org.esupportail.emargement.services;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -80,6 +81,9 @@ public class StatsService {
 	
 	@Autowired
 	ContextRepository contextRepository;
+
+	@Autowired
+	StatConnexionService statConnexionService;
 	
     private String withStackedOptions(String chartJson) {
     	try {
@@ -363,6 +367,11 @@ public class StatsService {
 	}
 
 	public String getStatsSuperAdmin(String typeStats, String year){
+		return getStatsSuperAdmin(typeStats, year, null);
+	}
+
+	/** @param context filtre de contexte pour les stats de connexion (null ou vide = tous) */
+	public String getStatsSuperAdmin(String typeStats, String year, String context){
 		String anneeUniv = (!"all".equals(year)) ? year : "20%";
 
 		switch (typeStats) {
@@ -378,8 +387,23 @@ public class StatsService {
 				return lineByContext(sessionEpreuveRepository.countSessionsParMoisByContext(anneeUniv), 40);
 			case "countBadgeagesParMoisByContext":
 				return lineByContext(tagCheckRepository.countBadgeagesParMoisByContext(anneeUniv), 40);
+			case "connexionsByBrowser":
+				return pieOrDoughnut(statConnexionService.parNavigateur(debutAnnee(year), finAnnee(year), context), true);
+			case "connexionsByOs":
+				return pieOrDoughnut(statConnexionService.parOs(debutAnnee(year), finAnnee(year), context), true);
+			case "connexionsByDeviceType":
+				return pieOrDoughnut(statConnexionService.parTypeAppareil(debutAnnee(year), finAnnee(year), context), true);
 			default:
 				return null;
 		}
+	}
+
+	/** Début de l'année universitaire (1er septembre) ; "all" = sans borne. */
+	private LocalDate debutAnnee(String year) {
+		return "all".equals(year) ? LocalDate.of(2000, 1, 1) : LocalDate.of(Integer.parseInt(year), 9, 1);
+	}
+
+	private LocalDate finAnnee(String year) {
+		return "all".equals(year) ? LocalDate.of(2200, 1, 1) : LocalDate.of(Integer.parseInt(year) + 1, 9, 1);
 	}
 }

@@ -8,6 +8,10 @@
 			<div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2 mb-3">
 				<h2 class="fs-3 mb-0">Statistiques</h2>
 				<div class="d-flex align-items-center gap-2">
+					<select id="statContextSelect" class="slimSelectClass" title="Contexte (stats de connexion)" th:if="${statsConnexionEnabled}">
+						<option value="" th:selected="${currentStatContext == ''}">Tous les contextes</option>
+						<option th:each="c : ${statContexts}" th:value="${c}" th:text="${c}" th:selected="${c == currentStatContext}"></option>
+					</select>
 					<select id="anneeUnivSelect" name="anneeUniv" class="slimSelectClass">
 						<option th:each="year, iStat : ${years}" th:value="${#strings.substringBefore(year,'/')}" th:text="${year}"
 							th:selected="${#strings.substringBefore(year,'/')==currentAnneeUniv}"></option>
@@ -84,6 +88,42 @@
 							<div class="card-body">
 								<div class="position-relative d-flex justify-content-center align-items-center" style="height: 260px;">
 									<canvas id="sessionEpreuvesByContext"></canvas>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-lg-4 col-md-6" th:if="${statsConnexionEnabled}">
+						<div class="card h-100 border-0 border-top border-3 border-secondary shadow-sm rounded-3">
+							<div class="card-header bg-body-tertiary">
+								<h3 class="h6 fw-semibold mb-0 text-secondary-emphasis" th:text="#{stats.superadmin.connexionsByBrowser}"></h3>
+							</div>
+							<div class="card-body">
+								<div class="position-relative d-flex justify-content-center align-items-center" style="height: 260px;">
+									<canvas id="connexionsByBrowser" th:attr="data-empty-message=#{stats.superadmin.aucuneDonnee}"></canvas>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-lg-4 col-md-6" th:if="${statsConnexionEnabled}">
+						<div class="card h-100 border-0 border-top border-3 border-secondary shadow-sm rounded-3">
+							<div class="card-header bg-body-tertiary">
+								<h3 class="h6 fw-semibold mb-0 text-secondary-emphasis" th:text="#{stats.superadmin.connexionsByOs}"></h3>
+							</div>
+							<div class="card-body">
+								<div class="position-relative d-flex justify-content-center align-items-center" style="height: 260px;">
+									<canvas id="connexionsByOs" th:attr="data-empty-message=#{stats.superadmin.aucuneDonnee}"></canvas>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-lg-4 col-md-6" th:if="${statsConnexionEnabled}">
+						<div class="card h-100 border-0 border-top border-3 border-secondary shadow-sm rounded-3">
+							<div class="card-header bg-body-tertiary">
+								<h3 class="h6 fw-semibold mb-0 text-secondary-emphasis" th:text="#{stats.superadmin.connexionsByDeviceType}"></h3>
+							</div>
+							<div class="card-body">
+								<div class="position-relative d-flex justify-content-center align-items-center" style="height: 260px;">
+									<canvas id="connexionsByDeviceType" th:attr="data-empty-message=#{stats.superadmin.aucuneDonnee}"></canvas>
 								</div>
 							</div>
 						</div>

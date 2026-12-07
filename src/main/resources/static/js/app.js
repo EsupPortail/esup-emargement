@@ -792,7 +792,16 @@ function initNavigationSelects() {
     //Changement année univ
     onId("anneeUnivSelect", "change", function() {
         var annee = this.value;
-        window.location.href = window.location.pathname + "?anneeUniv=" + annee;
+        var ctxSel = document.getElementById("statContextSelect");
+        window.location.href = window.location.pathname + "?anneeUniv=" + annee
+            + (ctxSel && ctxSel.value ? "&ctx=" + encodeURIComponent(ctxSel.value) : "");
+    });
+
+    //Stats de connexion : filtre par contexte
+    onId("statContextSelect", "change", function() {
+        var annee = document.getElementById("anneeUnivSelect")?.value;
+        window.location.href = window.location.pathname + "?anneeUniv=" + annee
+            + (this.value ? "&ctx=" + encodeURIComponent(this.value) : "");
     });
 
     //ADE : changement de projet
@@ -1635,7 +1644,8 @@ const MANAGER_IDS = ['sessionEpreuvesByCampus',
     'countTagChecksByTypeBadgeage', 'countSessionEpreuveByType'];
 
 const SUPERADMIN_IDS = ['sessionEpreuvesByContext', 'countTagChecksByContext', 'countSessionsParMoisByContext',
-    'countBadgeagesParMoisByContext', 'countSessionEpreuveByTypeByContext', 'countTagChecksByTypeEmargementByContext'];
+    'countBadgeagesParMoisByContext', 'countSessionEpreuveByTypeByContext', 'countTagChecksByTypeEmargementByContext',
+    'connexionsByBrowser', 'connexionsByOs', 'connexionsByDeviceType'];
 
 async function renderChart(canvasId, baseUrl, { year, param } = {}) {
     const el = document.getElementById(canvasId);
@@ -1649,6 +1659,17 @@ async function renderChart(canvasId, baseUrl, { year, param } = {}) {
     if (!res.ok) return;
     const config = await res.json();
     if (!config.data) return;
+
+    // Aucune donnée : on affiche un message à la place d'un graphique vide
+    const hasData = (config.data.datasets || []).some(ds =>
+        (ds.data || []).some(v => v !== null && v !== undefined && (typeof v !== 'number' || v > 0)));
+    if (!hasData) {
+        const msg = document.createElement('div');
+        msg.className = 'text-muted text-center fst-italic';
+        msg.textContent = el.dataset.emptyMessage || 'Aucune donn\u00E9e pour le moment';
+        el.replaceWith(msg);
+        return;
+    }
     new Chart(el.getContext('2d'), config);
 }
 
@@ -1659,7 +1680,9 @@ function initStatsCharts() {
         MANAGER_IDS.forEach(id => renderChart(id, 'manager', { year }));
     }
     if (document.getElementById('statsSuperAdminCharts') && year) {
-        SUPERADMIN_IDS.forEach(id => renderChart(id, 'superadmin', { year }));
+        const statCtx = document.getElementById('statContextSelect')?.value;
+        SUPERADMIN_IDS.forEach(id => renderChart(id, 'superadmin',
+            { year, param: id.startsWith('connexions') ? statCtx : undefined }));
     }
 }
 

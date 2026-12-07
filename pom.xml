@@ -63,6 +63,18 @@
 		 <groupId>org.springframework.boot</groupId>
 		 <artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
+		<!-- Documentation OpenAPI / Swagger UI de l'API wsrest/resa (Spring Boot 2.x : springdoc 1.x ; en Spring Boot 3 : springdoc-openapi-starter-webmvc-ui 2.x) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-ui</artifactId>
+			<version>1.7.0</version>
+		</dependency>
+	<!-- Analyse du User-Agent / Client Hints pour les stats de connexion anonymes (7.x : compatible Java 11) -->
+		<dependency>
+			<groupId>nl.basjes.parse.useragent</groupId>
+			<artifactId>yauaa</artifactId>
+			<version>7.31.0</version>
+		</dependency>
 		<dependency>
 		    <groupId>org.springframework</groupId>
 		    <artifactId>spring-test</artifactId>
@@ -203,7 +215,7 @@
 		<dependency>
 		    <groupId>org.webjars.npm</groupId>
 		    <artifactId>suneditor</artifactId>
-		    <version>2.47.6</version>
+		    <version>3.4.3</version>
 		</dependency>
 		<dependency>
 		    <groupId>org.webjars.npm</groupId>
