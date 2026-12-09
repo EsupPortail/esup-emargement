@@ -184,6 +184,16 @@ public class ToolUtil {
         duree += (resteSecondes>0)? String.valueOf(resteSecondes) + " seconde(s) " : "";
         return duree;
     }
+
+	public String formatTotalDuration(long totalMinutes) {
+		long hours = totalMinutes / 60;
+		long minutes = totalMinutes % 60;
+		if (hours == 0) {
+			 return minutes + "mn";
+		}
+		return minutes == 0 ? hours + "H" : hours + "H" + String.format("%02d", minutes) + "mn";
+   }
+
     
 	public Map<String, String> sortByValue(Map<String, String> unsortedMap) {
 	    return unsortedMap.entrySet()
