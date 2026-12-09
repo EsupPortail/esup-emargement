@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+	<body>
+        <div th:fragment="scrollButtons" class="position-fixed d-flex flex-column gap-2" style="right: 1.5rem; bottom: 5rem; z-index: 1030;">
+            <button type="button" class="btn btn-secondary rounded-circle shadow" title="Haut de page"
+                    onclick="window.scrollTo({top: 0, behavior: 'smooth'})"><i class="fa fa-arrow-up"></i></button>
+            <button type="button" class="btn btn-secondary rounded-circle shadow" title="Bas de page"
+                    onclick="window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'smooth'})"><i class="fa fa-arrow-down"></i></button>
+        </div>
+	</body>
+</html>
