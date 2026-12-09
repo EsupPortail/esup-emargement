@@ -2136,6 +2136,8 @@ function buildDataTableOptions(customOrder) {
                     extend: 'csv',
                     className: 'btn btn-success btn-sm ms-2',
                     title: 'assiduite',
+                    charset: 'utf-8',
+                    bom: true,
                     exportOptions: {
                         orthogonal: 'filter',
                         columns: ':not(.exclude)'
