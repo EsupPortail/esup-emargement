@@ -2130,8 +2130,8 @@ function buildDataTableOptions(customOrder) {
         pageLength: 100,
         lengthMenu: [10, 25, 50, 100, { label: 'Tous', value: -1 }],
         layout: {
-            topStart: 'search',
-            topEnd: {
+            topStart: ['search', 'pageLength', 'paging'],
+            topEnd: [{
                 buttons: [{
                     extend: 'csv',
                     className: 'btn btn-success btn-sm ms-2',
@@ -2141,9 +2141,9 @@ function buildDataTableOptions(customOrder) {
                         columns: ':not(.exclude)'
                     }
                 }]
-            },
-            bottomStart: 'pageLength',
-            bottomEnd: 'paging'
+            }],
+            bottomStart: null,
+            bottomEnd: null
         }
     };
 }
