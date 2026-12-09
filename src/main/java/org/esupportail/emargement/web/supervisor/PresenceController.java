@@ -637,9 +637,9 @@ public class PresenceController {
 				+ "@@@" + auth.getName();
 		String enocdedQrCode = toolUtil.encodeToBase64(qrCodeString);
 		String url = appUrl + "/" + emargementContext + "/user?scanClass=show&value=";
-		InputStream inputStream = toolUtil.generateQRCodeImage(url + "qrcodeSession".concat(enocdedQrCode), 350, 350);
+		String svg = toolUtil.generateQRCodeSvg(url + "qrcodeSession".concat(enocdedQrCode));
 		response.setContentType(MediaType.IMAGE_JPEG_VALUE);
-		String base64Image = toolUtil.getBase64ImgFromInputStream(inputStream);
+		String base64Image = toolUtil.encodeToBase64(svg);
 		return base64Image;
 	}
 

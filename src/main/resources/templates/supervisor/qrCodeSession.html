@@ -9,8 +9,8 @@
 			</div>
 		</nav>
 		<div class="container-fluid">
-			<div class="px-4 py-5 my-5 text-center">
-			    <div class="col-lg-6 mx-auto">
+			<div class="px-4 py-3 my-3 text-center">
+			    <div class="mx-auto">
 			      <p class="lead mb-4 fw-bold">
 					<span  th:text="${#dates.format(sessionEpreuve.dateExamen, 'dd-MM-yyyy') + ' // ' + 
 										#dates.format(sessionEpreuve.heureEpreuve, 'HH:mm') + ' - ' +  
@@ -20,7 +20,7 @@
 					</span>
 				  </p>
 			      <div class="d-grid gap-2 d-sm-flex justify-content-sm-center" id="qrCodeDisplay">
-			        <img id="imgQrCode" alt="QR Code de session" src="" class="mx-auto d-block img-fluid"></img>
+			        <img id="imgQrCode" alt="QR Code de session" src="" class="mx-auto d-block" style="width: min(70vh, 90vw); max-width: none; height: auto; background: #fff;"></img>
 			      </div>
 			    </div>
 		  	</div>

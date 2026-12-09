@@ -29,6 +29,7 @@ import com.cronutils.model.definition.CronDefinition;
 import com.cronutils.model.definition.CronDefinitionBuilder;
 import com.cronutils.parser.CronParser;
 import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
@@ -74,6 +75,28 @@ public class ToolUtil {
         return inputStream;
 	}
 	
+	/**
+	 * QR code vectoriel (SVG), net à toute taille : adapté à la projection.
+	 * La marge (quiet zone) de 4 modules est ajoutée via le viewBox.
+	 */
+	public String generateQRCodeSvg(String text) throws WriterException {
+		BitMatrix matrix = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0,
+				Map.of(EncodeHintType.MARGIN, 0));
+		int quietZone = 4;
+		int size = matrix.getWidth() + 2 * quietZone;
+		StringBuilder path = new StringBuilder();
+		for (int y = 0; y < matrix.getHeight(); y++) {
+			for (int x = 0; x < matrix.getWidth(); x++) {
+				if (matrix.get(x, y)) {
+					path.append('M').append(x + quietZone).append(',').append(y + quietZone).append("h1v1h-1z");
+				}
+			}
+		}
+		return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + size + " " + size
+				+ "\" shape-rendering=\"crispEdges\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/>"
+				+ "<path d=\"" + path + "\" fill=\"#000\"/></svg>";
+	}
+
 	public boolean isLong(String strNum) {
 	    if (strNum == null) {
 	        return false;

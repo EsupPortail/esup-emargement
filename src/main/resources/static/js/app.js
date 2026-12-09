@@ -1366,7 +1366,7 @@ function displayToast() {
     });
 }
 
-function getQrCodeSession(url, idImg) {
+function getQrCodeSession(url, idImg, mime) {
     fetch(url, { credentials: "same-origin" })
         .then(function(response) {
             if (!response.ok) throw new Error("HTTP " + response.status);
@@ -1374,7 +1374,7 @@ function getQrCodeSession(url, idImg) {
         })
         .then(function(text) {
             var img = document.getElementById(idImg);
-            if (img) img.setAttribute("src", "data:image/png;base64, " + text);
+            if (img) img.setAttribute("src", "data:" + (mime || "image/png") + ";base64, " + text);
         })
         .catch(function(error) {
             console.error('Error:', error);
@@ -1386,8 +1386,8 @@ function initQrCodeDisplay() {
     var qrCodeDisplay = document.getElementById("qrCodeDisplay");
     if (qrCodeDisplay != null) {
         var url = emargementContextUrl + "/supervisor/qrCodeSession/" + currentLocation;
-        getQrCodeSession(url, "imgQrCode");
-        setInterval(function() { getQrCodeSession(url, "imgQrCode"); }, qrcodeChange);
+        getQrCodeSession(url, "imgQrCode", "image/svg+xml");
+        setInterval(function() { getQrCodeSession(url, "imgQrCode", "image/svg+xml"); }, qrcodeChange);
     }
 }
 
