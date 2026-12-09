@@ -225,21 +225,20 @@ function initPageSlimSelects() {
 
 // ---------- SunEditor ----------
 function createSunEditor(id) {
-    const editor = SUNEDITOR.create(id, {
-        // height/width of the editor
+    const p = SUNEDITOR.plugins;
+    return SUNEDITOR.create(document.getElementById(id), {
+        plugins: [p.font, p.fontSize, p.blockStyle, p.fontColor, p.backgroundColor,
+                  p.align, p.hr, p.list, p.link, p.image],
         width: '100%',
         height: '150px',
-
-        // show/hide toolbar icons
         buttonList: [
-            ['font', 'fontSize', 'formatBlock'],
+            ['font', 'fontSize', 'blockStyle'],
             ['bold', 'underline', 'italic'],
-            ['fontColor', 'hiliteColor'],
-            ['align', 'horizontalRule', 'list', 'link', 'image'],
+            ['fontColor', 'backgroundColor'],
+            ['align', 'hr', 'list', 'link', 'image'],
             ['codeView']
         ]
     });
-    return editor;
 }
 
 function initConvocationEditors() {
@@ -259,7 +258,7 @@ function initConfigForm() {
             e.preventDefault();
             var radioType = document.querySelectorAll('input[type=radio][name=type]:checked')[0].value;
             if (radioType == "HTML") {
-                document.getElementById("valeur").value = suneditor0.getContents();
+                document.getElementById("valeur").value = suneditor0.$.html.get();
             }
             appliConfig.submit();
         });
