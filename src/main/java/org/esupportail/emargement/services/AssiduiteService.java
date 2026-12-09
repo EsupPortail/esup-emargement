@@ -138,9 +138,9 @@ public class AssiduiteService {
 
 	    tcs = applyFilters(tcs, bean);
 
-		boolean isTransfertEnabled = !"presence".equalsIgnoreCase(bean.getSituation())
-				&& appliConfigService.isTransfertEnabled(contextService.getcurrentContext().getKey());
-	    if (isTransfertEnabled) {
+		boolean transfertConfigEnabled = appliConfigService.isTransfertEnabled(contextService.getcurrentContext().getKey());
+		boolean isTransfertEnabled = !"presence".equalsIgnoreCase(bean.getSituation()) && transfertConfigEnabled;
+	    if (transfertConfigEnabled) {
 			// Fait hors du premier filtre pour éviter de charger les transferts avant de filtrer les tags
 	        tcs = applyTransfertFilters(tcs, bean);
 	    }
@@ -348,6 +348,8 @@ public class AssiduiteService {
 	    model.addAttribute("mapTcs",                tagCheckService.getPersonWithTotalDuration(tcs));
 	    model.addAttribute("mapDays",               tagCheckService.getPersonWithTotalDays(tcs));
 	    model.addAttribute("mapSessions",           tagCheckService.getPersonWithTotalSessionCount(tcs));
+	    model.addAttribute("nbSessionsDistinctes",  tagCheckService.getNbSessionsDistinctes(tcs));
+	    model.addAttribute("nbEtudiantsDistincts",  tagCheckService.getNbEtudiantsDistincts(tcs));
 	    model.addAttribute("assiduiteBean",         bean);
 	    model.addAttribute("groupes",               groupeRepository.findAllByOrderByNom());
 		model.addAttribute("sessions",           sessions);

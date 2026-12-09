@@ -2847,4 +2847,23 @@ public class TagCheckService {
     public Optional<Date>  findNextEventDate(String eppn, Date from){
     	return findNextEventDate( eppn, from);
     }
+
+    public long getNbSessionsDistinctes(List<TagCheck> tcs) {
+        return tcs.stream()
+            .map(TagCheck::getSessionEpreuve)
+            .filter(Objects::nonNull)
+            .map(SessionEpreuve::getId)
+            .distinct()
+            .count();
+    }
+
+    public long getNbEtudiantsDistincts(List<TagCheck> tcs) {
+        return tcs.stream()
+            .map(TagCheck::getPerson)
+            .filter(Objects::nonNull)
+            .map(Person::getEppn)
+            .filter(Objects::nonNull)
+            .distinct()
+            .count();
+    }
 }

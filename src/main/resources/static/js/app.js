@@ -2128,21 +2128,36 @@ function buildDataTableOptions(customOrder) {
         columnDefs: [dtDateColumn(DT_DATE_SHORT, { output: DT_DATE_SHORT })],
         pageLength: 100,
         lengthMenu: [10, 25, 50, 100, { label: 'Tous', value: -1 }],
+        drawCallback() {
+            const api = this.api();
+            const label = api.table().container().querySelector('.dt-length label');
+            if (!label) return;
+            let total = label.querySelector('.dt-total-lignes');
+            if (!total) {
+                label.classList.add('d-inline-flex', 'align-items-center', 'gap-1', 'text-nowrap', 'mb-0');
+                total = document.createElement('span');
+                total.className = 'dt-total-lignes';
+                label.append(total);
+            }
+            total.textContent = `sur ${api.page.info().recordsDisplay} lignes`;
+        },
         layout: {
-            topStart: 'search',
-            topEnd: {
+            topStart: ['search', 'pageLength', 'paging'],
+            topEnd: [{
                 buttons: [{
                     extend: 'csv',
                     className: 'btn btn-success btn-sm ms-2',
                     title: 'assiduite',
+                    charset: 'utf-8',
+                    bom: true,
                     exportOptions: {
                         orthogonal: 'filter',
                         columns: ':not(.exclude)'
                     }
                 }]
-            },
-            bottomStart: 'pageLength',
-            bottomEnd: 'paging'
+            }],
+            bottomStart: null,
+            bottomEnd: null
         }
     };
 }
