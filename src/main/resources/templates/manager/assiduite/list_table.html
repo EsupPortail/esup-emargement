@@ -301,6 +301,11 @@
             </tbody>
         </table>
     </th:block>
+	<div th:if="${assiduiteBean.typeIndividu eq 'etu'}" class="d-flex justify-content gap-2 mt-2 small text-muted w-100">
+		<span>Sessions différentes : <span class="fw-bold" th:text="${nbSessionsDistinctes}"></span></span>
+		<span>|</span>
+		<span>Étudiants différents : <span class="fw-bold" th:text="${nbEtudiantsDistincts}"></span></span>
+	</div>
 	<th:block th:if="${false}">
 		<span th:fragment="identite(person, individu)">
 			<th:block th:if="${person != null and !#strings.isEmpty(person.civilite)}" th:text="${person.civilite + ' '}"></th:block><th:block th:text="${#strings.trim((individu.nom != null ? individu.nom : '') + ' ' + (individu.prenom != null ? individu.prenom : ''))}"></th:block>
