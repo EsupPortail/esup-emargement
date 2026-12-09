@@ -4,6 +4,7 @@ import java.time.LocalTime;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.esupportail.emargement.domain.Absence;
 import org.esupportail.emargement.domain.Context;
@@ -376,6 +377,9 @@ public interface TagCheckRepository extends JpaRepository<TagCheck, Long>{
 	TagCheck findTagCheckBySessionEpreuveIdAndEppn(Long id, String eppn);
 	
 	TagCheck findByPersonAndSessionEpreuveAndContext(Person person, SessionEpreuve sessionEpreuve, Context context);
+	
+	@Query("select t.person.id from TagCheck t where t.sessionEpreuve = :se and t.context = :ctx")
+	Set<Long> findPersonIdsBySessionEpreuveAndContext(@Param("se") SessionEpreuve se, @Param("ctx") Context ctx);
 	
 	//STATS
 	@Query(value = "select (CASE "

@@ -505,6 +505,7 @@ public class AdeApiWebService implements AdeApiService {
 	            return cached;
 	        }
 	    }
+	    long startNs = System.nanoTime();
 	    String detail = "13";
 	    String urlMembers = String.format("%s?sessionId=%s&function=getResources&tree=false&id=%s&detail=%s", 
 	                                      urlAde, sessionId, idResource, detail);
@@ -577,6 +578,8 @@ public class AdeApiWebService implements AdeApiService {
 	        e.printStackTrace();
 	    }
 	    List<String> result = new ArrayList<>(listMembers);
+	    log.info("PERF getMembersOfEvent ressource=" + idResource + " target=" + target + " detail=" + detail
+	        + " resultats=" + result.size() + " duree=" + ((System.nanoTime() - startNs) / 1_000_000) + "ms");
 	    if (importCache != null) {
 	        importCache.putMembers(sessionId, idResource, target, result);
 	    }

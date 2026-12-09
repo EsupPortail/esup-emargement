@@ -618,32 +618,46 @@ public class AdeService {
 										.collect(Collectors.toList());
 							}
 						}
-					    if (!allMembers.isEmpty()) {
-					    	int chunkSize = 100; // nombre d'id passés dans l'url
-					        Map<Integer, List<String>> chunkedMap = new HashMap<>();
-					        int chunkIndex = 0;
-					        for (int i = 0; i < allMembers.size(); i += chunkSize) {
-					            chunkedMap.put(chunkIndex++, 
-					                new ArrayList<>(allMembers.subList(i, Math.min(i + chunkSize, allMembers.size()))));
-					        }
-					        if (isAdeCampusLimitQueriesEnabled) {
-					        	for (Map.Entry<Integer, List<String>> entry : chunkedMap.entrySet()) {
-					        		allCodes.addAll(adeApiService.getMembersOfEvent(sessionId, String.join("|",  entry.getValue()), adeAttribute, ctx));
-					        	}
-					        } else {
-					            allCodes = allMembers.stream()
-						                .map(id -> adeApiService.getMembersOfEvent(sessionId, id, adeAttribute, ctx))
-						                .filter(list -> !list.isEmpty())
-						                .map(list -> list.get(0))
-						                .collect(Collectors.toList());
-					        }
-					    }
 		
 						String filter = "code".equals(adeAttribute)? "supannEtuId" : "mail";
 						List<String> allEppns = allCodes.stream()
 							.map(code -> code.split("\\|")[0])
 							.collect(Collectors.toList());
 						Map<String, LdapUser> users =  ldapService.getLdapUsersFromNumList(allEppns, filter);
+						// Préchargement en quelques requêtes (au lieu d'une par étudiant) des personnes déjà connues
+						// et des participants déjà inscrits à la session
+						Map<String, List<Person>> personsByNum = new HashMap<>();
+						Set<Long> personIdsInSession = null;
+						if (!allCodes.isEmpty()) {
+							Set<String> numsToLoad = new LinkedHashSet<>();
+							for (String code : allCodes) {
+								String codeEppn = code.split("\\|")[0];
+								if ("mail".equals(filter)) {
+									LdapUser ldapUserToLoad = users.get(codeEppn);
+									if (ldapUserToLoad != null && ldapUserToLoad.getNumEtudiant() != null) {
+										numsToLoad.add(ldapUserToLoad.getNumEtudiant());
+									}
+								} else {
+									numsToLoad.add("");
+								}
+							}
+							for (String num : numsToLoad) {
+								personsByNum.put(num, new ArrayList<>());
+							}
+							List<String> numsList = new ArrayList<>(numsToLoad);
+							for (int i = 0; i < numsList.size(); i += 500) {
+								List<String> numsChunk = numsList.subList(i, Math.min(i + 500, numsList.size()));
+								for (Person loaded : personRepository.findByNumIdentifiantInAndContext(numsChunk, ctx)) {
+									List<Person> sameNum = personsByNum.get(loaded.getNumIdentifiant());
+									if (sameNum != null) {
+										sameNum.add(loaded);
+									}
+								}
+							}
+							if (se.getId() != null) {
+								personIdsInSession = new HashSet<>(tagCheckRepository.findPersonIdsBySessionEpreuveAndContext(se, ctx));
+							}
+						}
 						if(!allCodes.isEmpty()) {
 							for (String code : allCodes) {
 								String[] dataParts = code.split("\\|");
@@ -659,7 +673,10 @@ public class AdeService {
                                         continue; 
                                     }
                                 }
-								List<Person> persons = personRepository.findByNumIdentifiantAndContext(numIdentifiant, ctx);
+								List<Person> persons = personsByNum.get(numIdentifiant);
+								if (persons == null) {
+									persons = personRepository.findByNumIdentifiantAndContext(numIdentifiant, ctx);
+								}
 								Person person = null;
 								boolean isUnknown = false;
 								if(!persons.isEmpty()) {
@@ -677,6 +694,10 @@ public class AdeService {
 											person.setType("student");
 											person.setCreatedAt(LocalDateTime.now());
 											processStudentInformations(person, stateAde);
+											List<Person> sameNumPersons = personsByNum.get(person.getNumIdentifiant());
+											if (sameNumPersons != null) {
+												sameNumPersons.add(person);
+											}
 										}else {
 											isUnknown= true;
 											log.info("code inconnu : " + eppn +  "  --> ne sera pas enregistré");
@@ -686,8 +707,13 @@ public class AdeService {
 									}
 								}
 								if(!isUnknown) {
-									TagCheck existing = tagCheckRepository.findByPersonAndSessionEpreuveAndContext(person, se, ctx);
-									if (existing == null) {
+									boolean alreadyInSession;
+									if (personIdsInSession != null && person.getId() != null) {
+										alreadyInSession = personIdsInSession.contains(person.getId());
+									} else {
+										alreadyInSession = tagCheckRepository.findByPersonAndSessionEpreuveAndContext(person, se, ctx) != null;
+									}
+									if (!alreadyInSession) {
 										TagCheck tc = new TagCheck();
 										//A voir 
 										//tc.setCodeEtape(codeEtape);
@@ -702,6 +728,9 @@ public class AdeService {
 										tc.setSessionEpreuve(se);
 										tc.setIsTiersTemps(person.getHasTierTempory());
 										tagCheckRepository.save(tc);
+										if (personIdsInSession != null && person.getId() != null) {
+											personIdsInSession.add(person.getId());
+										}
 										nbStudents++;
 									}
 									if(groupes!=null && !groupes.isEmpty()) {

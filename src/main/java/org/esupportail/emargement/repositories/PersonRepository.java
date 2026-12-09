@@ -1,5 +1,6 @@
 package org.esupportail.emargement.repositories;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.esupportail.emargement.domain.Context;
@@ -21,6 +22,8 @@ public interface PersonRepository extends JpaRepository<Person, Long>, JpaSpecif
 	List<Person> findByEppn(String eppn);
 	
 	List<Person> findByNumIdentifiantAndContext(String num, Context context);
+	
+	List<Person> findByNumIdentifiantInAndContext(Collection<String> nums, Context context);
 	
 	List<Person> findByEppnAndContext(String eppn, Context context);
 	
