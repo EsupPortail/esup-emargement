@@ -423,6 +423,34 @@ a.page-link.active {
 	border: 2px solid yellow;
 }
 
+/* Page de projection du QR code de session */
+#qrStage {
+	background-color: #fff;
+	overflow: auto;
+}
+
+.qr-session-img {
+	width: 40rem;
+	max-width: 100%;
+	height: auto;
+	background: #fff;
+}
+
+/* En plein écran : le QR occupe le maximum de l'espace visible (carré), centré */
+#qrStage:fullscreen {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	padding: .5rem;
+}
+
+#qrStage:fullscreen .qr-session-img {
+	width: min(calc(100vh - 9rem), 96vw);
+	max-width: none;
+}
+
 #canvas {
 	position: absolute;
 	top: 0;
