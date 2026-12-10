@@ -2781,7 +2781,7 @@ public class TagCheckService {
             }
         }
         Map<String, String> stringMap = result.entrySet().stream().collect(Collectors.toMap(
-                Map.Entry::getKey, entry -> toolUtil.getDureeEpreuve(null, null, (entry.getValue()))));
+                Map.Entry::getKey, entry -> toolUtil.formatTotalDuration(entry.getValue())));
 
         return stringMap;
     }
