@@ -15,9 +15,9 @@
 			<dl class="row" th:classappend="${((tc.isUnknown and !tc.sessionEpreuve.isSessionLibre) ? 'bg-warning-subtle' : '')}" >
 				<dt class="col-sm-2">Date </dt>
 				<dd class="col-sm-10" >
-					<span th:text="${#dates.format(tc.sessionEpreuve.dateExamen, 'dd/MM/yyyy')}"></span>
+					<span th:text="${#dates.format(tc.sessionEpreuve.dateExamen, 'dd/MM/yy')}"></span>
 					  <th:block th:if="${tc.sessionEpreuve.dateFin != null and tc.sessionEpreuve.dateFin != tc.sessionEpreuve.dateExamen}">
-					    <br/><span class="text-muted" th:text="${'→ ' + #dates.format(tc.sessionEpreuve.dateFin, 'dd/MM/yyyy')}"></span>
+					    <br/><span class="text-muted" th:text="${'→ ' + #dates.format(tc.sessionEpreuve.dateFin, 'dd/MM/yy')}"></span>
 					  </th:block>
 				</dd>
 	            <dt class="col-sm-2">Type</dt>
@@ -31,6 +31,8 @@
 	            <dd class="col-sm-10" th:text="${tc.sessionEpreuve.campus.site}"></dd>
 	            <dt class="col-sm-2">Lieu</dt>
 	            <dd class="col-sm-10" th:text="${(tc.sessionLocationExpected != null)? tc.sessionLocationExpected.location.nom : ''}" ></dd>
+				<dt class="col-sm-2">Horaire</dt>
+				<dd class="col-sm-10"><span th:text="${#dates.format(tc.sessionEpreuve.heureEpreuve, 'HH:mm') + ' - ' + #dates.format(tc.sessionEpreuve.finEpreuve, 'HH:mm ')}"></dd>
 	            <dt class="col-sm-2">Emargement</dt>     
 	            <dd th:if="${tc.absence != null and tc.absence.motifAbsence != null}" class="col-sm-10 fw-bold">
 					<span th:if="${tc.absence !=null}">
@@ -54,8 +56,15 @@
 						<i th:case="'LINK'" class="fas fa-link text-info" title="Lien"></i>
 					</span>
 				</dd>
-	            <dt class="col-sm-2">Horaire</dt>
-	            <dd class="col-sm-10"><span th:text="${#dates.format(tc.sessionEpreuve.heureEpreuve, 'HH:mm') + ' - ' + #dates.format(tc.sessionEpreuve.finEpreuve, 'HH:mm ')}"></dd>
+				<th:block th:if="${isAbsenceEtudiantEnabled}">
+					<dt class="col-sm-2">Absence</dt>
+					<dd class="col-sm-10">
+						<th:block th:with="declaration=${absenceDeclarations != null ? absenceDeclarations.get(tc.id) : null}">
+							<span th:if="${declaration != null and declaration.statutValidation.name() == 'EN_ATTENTE'}" class="badge bg-warning text-dark">Déclaration en attente</span>
+							<span th:if="${declaration != null and declaration.statutValidation.name() == 'REFUSEE'}" class="badge bg-danger" th:title="${declaration.motifRefus}">Déclaration refusée</span>
+						</th:block>
+					</dd>
+				</th:block>
 			</dl>
 		</div>
 		<footer th:replace="fragments/footer :: footer"></footer>

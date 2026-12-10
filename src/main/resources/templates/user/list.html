@@ -28,12 +28,12 @@
 								<span class="bg bg-warning p-1" th:text="${se.nomSessionEpreuve}"></span><br />
 								<span th:if="${se.dateFin == null}">
 									se déroulant le <br />
-									<span class="bg bg-warning p-1" th:text="${#dates.format(se.dateExamen, 'dd-MM-yyyy')} + ' entre ' + 
+									<span class="bg bg-warning p-1" th:text="${#dates.format(se.dateExamen, 'dd/MM/yy')} + ' entre ' + 
 											${#dates.format(se.heureEpreuve, 'HH:mm')} + ' et ' +  ${#dates.format(se.finEpreuve, 'HH:mm')} "></span>
 								</span>
 								<span th:unless="${se.dateFin == null}">
 									se déroulant entre du<br />
-									<span class="bg bg-warning p-1" th:text="${#dates.format(se.dateExamen, 'dd-MM-yyyy')} +' au ' + 
+									<span class="bg bg-warning p-1" th:text="${#dates.format(se.dateExamen, 'dd/MM/yy')} +' au ' + 
 										${#dates.format(se.dateFin, 'dd-MM-yyyy')}+ ' entre ' + 
 										${#dates.format(se.heureEpreuve, 'HH:mm')} + ' et ' +  ${#dates.format(se.finEpreuve, 'HH:mm')} "></span>
 								</span>
@@ -116,9 +116,9 @@
 								<th scope="col"><a class="sorted" sd:pagination-sort="sessionEpreuve.nomSessionEpreuve">Nom</a></th>
 								<th scope="col" class="d-none d-xl-table-cell"><a class="sorted" sd:pagination-sort="sessionEpreuve.campus.site">Site</a></th>
 								<th scope="col" class="d-none d-xl-table-cell"><a class="sorted" sd:pagination-sort="sessionLocationExpected.location.nom">Lieu</a></th>
-								<th scope="col" class="hiddenBlock"><a class="sorted" sd:pagination-sort="typeEmargement">Emargement</a></th>
-								<th scope="col" class="d-none d-sm-table-cell d-md-table-cell d-lg-table-cell d-xl-table-cell">Horaire</th>
-								<th scope="col" class="center" th:if="${isAbsenceEtudiantEnabled}">Absence</th>
+								<th scope="col" class="hiddenBlock">Horaire</th>								
+								<th scope="col" class="center"><a class="sorted" sd:pagination-sort="typeEmargement">Emargement</a></th>
+								<th scope="col" class="center d-none d-sm-table-cell d-md-table-cell d-lg-table-cell d-xl-table-cell" th:if="${isAbsenceEtudiantEnabled}">Absence</th>
 								<th scope="col" class="center">Voir</th>
 							</tr>
 						</thead>
@@ -126,9 +126,9 @@
 							<tr th:each="tc : ${tagChecksPage}" th:classappend="${
 									((tc.isUnknown and !tc.sessionEpreuve.isSessionLibre) ? 'table-warning' : '')}" th:id="${tc.sessionEpreuve.id}" >
 								<td>
-									<span th:text="${#dates.format(tc.sessionEpreuve.dateExamen, 'dd/MM/yyyy')}"></span>
+									<span th:text="${#dates.format(tc.sessionEpreuve.dateExamen, 'dd/MM/yy')}"></span>
 									  <th:block th:if="${tc.sessionEpreuve.dateFin != null and tc.sessionEpreuve.dateFin != tc.sessionEpreuve.dateExamen}">
-									    <br/><span class="text-muted" th:text="${'→ ' + #dates.format(tc.sessionEpreuve.dateFin, 'dd/MM/yyyy')}"></span>
+									    <br/><span class="text-muted" th:text="${'→ ' + #dates.format(tc.sessionEpreuve.dateFin, 'dd/MM/yy')}"></span>
 									  </th:block>					
 								</td>	
 								<td th:text="${tc.sessionEpreuve.typeSession.libelle}" class="d-none d-sm-table-cell d-sm-table-cell d-md-table-cell d-lg-table-cell d-xl-table-cell"></td>
@@ -138,15 +138,17 @@
 								</td>
 								<td th:text="${tc.sessionEpreuve.campus.site}" class="d-none d-xl-table-cell"></td>
 								<td th:text="${(tc.sessionLocationExpected != null)? tc.sessionLocationExpected.location.nom : ''}" class="d-none d-xl-table-cell"></td>
-								<td th:if="${tc.absence !=null}" class ="text-center hiddenBlock">
-							        <th:block th:if="${tc.absence.motifAbsence != null and tc.absence.motifAbsence.color ne null}">
-							            <input class="colorBox" type="color" th:value="${tc.absence.motifAbsence.color}" disabled>
-							        </th:block>
-							        <th:block th:if="${tc.absence.motifAbsence != null}">
-							            <span th:text="${tc.absence.motifAbsence.libelle}" class="align-middle ms-0"></span>
-							        </th:block>
-							   </td>
-								<td th:unless="${tc.absence !=null}" class ="text-center hiddenBlock">
+							    <td class="hiddenBlock"><span th:text="${#dates.format(tc.sessionEpreuve.heureEpreuve, 'HH:mm') + ' - ' + #dates.format(tc.sessionEpreuve.finEpreuve, 'HH:mm ')}"></td>
+								<td th:if="${tc.absence !=null}" class ="center">
+								     <th:block th:if="${tc.absence.motifAbsence != null and tc.absence.motifAbsence.color ne null}">
+								         <input class="colorBox" type="color" th:value="${tc.absence.motifAbsence.color}" disabled>
+								     </th:block>
+								     <th:block th:if="${tc.absence.motifAbsence != null}">
+								         <span th:text="${tc.absence.motifAbsence.libelle}" class="align-middle ms-0"></span>
+								     </th:block>
+								</td>
+		
+								<td th:unless="${tc.absence !=null}" class ="center">
 									<span th:if="${tc.typeEmargement!=null}"
 										th:switch="${#strings.toString(tc.typeEmargement.name())}">
 										<i th:case="'CARD'" class="fas fa-id-card text-primary h4" title ="Carte"></i>
@@ -158,13 +160,12 @@
 										<i th:case="'LINK'" class="fas fa-link text-info" title="Lien"></i>
 									</span>
 								</td>
-								<td class="d-none d-sm-table-cell d-md-table-cell d-lg-table-cell d-xl-table-cell"><span th:text="${#dates.format(tc.sessionEpreuve.heureEpreuve, 'HH:mm') + ' - ' + #dates.format(tc.sessionEpreuve.finEpreuve, 'HH:mm ')}"></td>
-								<td class="center" th:if="${isAbsenceEtudiantEnabled}">
-								<th:block th:with="declaration=${absenceDeclarations != null ? absenceDeclarations.get(tc.id) : null}">
-									<span th:if="${declaration != null and declaration.statutValidation.name() == 'EN_ATTENTE'}" class="badge bg-warning text-dark">Déclaration en attente</span>
-									<span th:if="${declaration != null and declaration.statutValidation.name() == 'REFUSEE'}" class="badge bg-danger" th:title="${declaration.motifRefus}">Déclaration refusée</span>
-								</th:block>
-							</td>
+								<td class="center d-none d-sm-table-cell d-md-table-cell d-lg-table-cell d-xl-table-cell" th:if="${isAbsenceEtudiantEnabled}">
+									<th:block th:with="declaration=${absenceDeclarations != null ? absenceDeclarations.get(tc.id) : null}">
+										<span th:if="${declaration != null and declaration.statutValidation.name() == 'EN_ATTENTE'}" class="badge bg-warning text-dark">Déclaration en attente</span>
+										<span th:if="${declaration != null and declaration.statutValidation.name() == 'REFUSEE'}" class="badge bg-danger" th:title="${declaration.motifRefus}">Déclaration refusée</span>
+									</th:block>
+								</td>
 								<td class="center"><a th:href="@{/{ctx}/user/{id}(id=${tc.id},ctx=${eContext})}"><i class="fa fa-eye text-primary"></i></a></td>
 							</tr>
 						</tbody>

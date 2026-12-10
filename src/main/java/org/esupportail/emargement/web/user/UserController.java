@@ -6,7 +6,9 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -172,7 +174,8 @@ public class UserController {
 		Page<TagCheck> tagChecksPage = userService.getTagChecks(date, pageable);
 		model.addAttribute("tagChecksPage", tagChecksPage);
 		Context ctx = contextRepository.findByKey(emargementContext);
-		if(absenceEtudiantService.isEnabled(ctx)) {
+		boolean isAbsenceEtudiantEnabled = absenceEtudiantService.isEnabled(ctx);
+		if(isAbsenceEtudiantEnabled) {
 			if(tagChecksPage != null) {
 				model.addAttribute("absenceDeclarations", absenceEtudiantService.getDeclarationsEnCours(ctx, auth.getName(), tagChecksPage.getContent()));
 			}
@@ -186,6 +189,7 @@ public class UserController {
 		model.addAttribute("eppn64", toolUtil.encodeToBase64(auth.getName()));
 		model.addAttribute("scanClass", scanClass);
 		model.addAttribute("currentTab", tab!=null? tab : "calendar");
+		model.addAttribute("isAbsenceEtudiantEnabled", isAbsenceEtudiantEnabled);
 		return "user/list";
 	}
 	
@@ -245,9 +249,17 @@ public class UserController {
 	}
 	
 	@GetMapping(value = "/user/{id}", produces = "text/html")
-    public String show(@PathVariable Long id, Model uiModel) {
-        uiModel.addAttribute("tc",  tagCheckRepository.findById(id).get());
+    public String show(@PathVariable String emargementContext, @PathVariable Long id, Model uiModel) {
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		Context ctx = contextRepository.findByKey(emargementContext);
+		boolean isAbsenceEtudiantEnabled = absenceEtudiantService.isEnabled(ctx);
+		List<TagCheck> tagChecks = new ArrayList<>();
+		TagCheck tagCheck = tagCheckRepository.findById(id).get();
+		tagChecks.add(tagCheck);
+        uiModel.addAttribute("tc", tagCheck);
         uiModel.addAttribute("isUserQrCodeEnabled", appliConfigService.isUserQrCodeEnabled());
+        uiModel.addAttribute("isAbsenceEtudiantEnabled", isAbsenceEtudiantEnabled);
+        uiModel.addAttribute("absenceDeclarations", absenceEtudiantService.getDeclarationsEnCours(ctx, auth.getName(), tagChecks));
         return "user/show";
     }
 
