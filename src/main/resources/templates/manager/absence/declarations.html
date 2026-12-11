@@ -82,7 +82,8 @@
 												<div class="modal-body">
 													<div class="alert alert-info text-center">
 														Valider l'absence de <span class="fw-bold" th:text="${ind.prenom + ' ' + ind.nom}"></span> ?<br />
-														Elle sera rattachée aux sessions concernées.
+														Elle sera rattachée aux sessions concernées.<br />
+														<span class="small">Les sessions où une présence est déjà enregistrée ne sont pas modifiées.</span>
 													</div>
 													<div class="alert alert-warning" th:if="${remplacees != null and remplacees.get(absence.id) != null and not #lists.isEmpty(remplacees.get(absence.id))}">
 														Cette validation <strong>remplacera</strong> (suppression, justificatifs compris) les absences validées suivantes :

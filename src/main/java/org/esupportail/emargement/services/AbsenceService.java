@@ -131,6 +131,12 @@ public class AbsenceService {
 	// L'absence doit déjà être enregistrée, avec sa personne, son contexte, ses dates et ses heures renseignés.
 	@Transactional
 	public void rattacherAbsence(Absence absence) {
+		rattacherAbsence(absence, false);
+	}
+
+	// Avec ignorerPresences, les sessions où une présence est déjà enregistrée ne reçoivent pas l'absence.
+	@Transactional
+	public void rattacherAbsence(Absence absence, boolean ignorerPresences) {
 		DateFormat df = new SimpleDateFormat("HH:mm");
 		String eppn = absence.getPerson().getEppn();
 		LocalTime heureDebut = LocalTime.parse(df.format(absence.getHeureDebut()));
@@ -141,7 +147,7 @@ public class AbsenceService {
 		overlapsList.remove(absence);
 		if(!tcs.isEmpty()) {
 			for(TagCheck tc : tcs) {
-				if(absenceCouvreSession(absence, tc.getSessionEpreuve())) {
+				if(absenceCouvreSession(absence, tc.getSessionEpreuve()) && !(ignorerPresences && tc.getTagDate() != null)) {
 					tc.setAbsence(absence);
 					tagCheckRepository.save(tc);
 				}
