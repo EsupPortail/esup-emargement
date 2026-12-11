@@ -18,6 +18,9 @@
 				<li class="nav-item">
 					<a class="nav-link" th:classappend="${statut == 'REFUSEE'} ? 'active' : ''" th:href="@{/{ctx}/manager/absence/declarations(ctx=${eContext},statut='REFUSEE')}">Refusées</a>
 				</li>
+				<li class="nav-item">
+					<a class="nav-link" th:classappend="${statut == 'VALIDEE'} ? 'active' : ''" th:href="@{/{ctx}/manager/absence/declarations(ctx=${eContext},statut='VALIDEE')}">Validées</a>
+				</li>
 			</ul>
 			<table class="table table-hover table-striped table-bordered tableCleanup">
 				<thead class ="center sticky-top">
@@ -34,7 +37,8 @@
 						<th scope="col">Déclaré le</th>
 						<th scope="col">Commentaire</th>
 						<th scope="col" th:if="${statut == 'REFUSEE'}">Motif du refus</th>
-						<th scope="col" th:if="${statut == 'REFUSEE'}">Traité par</th>
+						<th scope="col" th:if="${statut != 'EN_ATTENTE'}">Traité le</th>
+						<th scope="col" th:if="${statut != 'EN_ATTENTE'}">Traité par</th>
 						<th scope="col" class="no-sort">Actions</th>
 					</tr>
 				</thead>
@@ -57,7 +61,8 @@
 						<td th:text="${#dates.format(absence.dateModification, 'dd/MM/yy HH:mm')}"></td>
 						<td th:text="${absence.commentaire}"></td>
 						<td th:if="${statut == 'REFUSEE'}" th:text="${absence.motifRefus}"></td>
-						<td th:if="${statut == 'REFUSEE'}" th:text="${absence.traitePar ne null ? absence.traitePar.eppn : ''}"></td>
+						<td th:if="${statut != 'EN_ATTENTE'}" th:text="${#dates.format(absence.dateTraitement, 'dd/MM/yy HH:mm')}"></td>
+						<td th:if="${statut != 'EN_ATTENTE'}" th:text="${absence.traitePar ne null ? absence.traitePar.eppn : ''}"></td>
 						<td>
 							<div class="dropdown">
 								<button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
