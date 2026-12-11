@@ -70,13 +70,11 @@
 								</button>
 								<ul class="dropdown-menu dropdown-menu-end">
 									<li><a class="dropdown-item" th:href="@{/{ctx}/manager/absence/{id}?form(id=${absence.id},ctx=${eContext})}">Consulter</a></li>
-									<th:block th:if="${statut == 'EN_ATTENTE'}">
-										<li><a href="#" class="dropdown-item" data-bs-toggle="modal" th:attr="data-bs-target='#modal-valider'+${absence.id}">Valider</a></li>
-										<li><a href="#" class="dropdown-item" data-bs-toggle="modal" th:attr="data-bs-target='#modal-refuser'+${absence.id}">Refuser</a></li>
-									</th:block>
+									<li th:if="${statut != 'VALIDEE'}"><a href="#" class="dropdown-item" data-bs-toggle="modal" th:attr="data-bs-target='#modal-valider'+${absence.id}">Valider</a></li>
+									<li th:if="${statut == 'EN_ATTENTE'}"><a href="#" class="dropdown-item" data-bs-toggle="modal" th:attr="data-bs-target='#modal-refuser'+${absence.id}">Refuser</a></li>
 								</ul>
 							</div>
-							<th:block th:if="${statut == 'EN_ATTENTE'}">
+							<th:block th:if="${statut != 'VALIDEE'}">
 								<div class="modal fade" th:id="'modal-valider'+${absence.id}" tabindex="-1">
 									<div class="modal-dialog">
 										<div class="modal-content">
@@ -106,7 +104,7 @@
 										</div>
 									</div>
 								</div>
-								<div class="modal fade" th:id="'modal-refuser'+${absence.id}" tabindex="-1">
+								<div class="modal fade" th:if="${statut == 'EN_ATTENTE'}" th:id="'modal-refuser'+${absence.id}" tabindex="-1">
 									<div class="modal-dialog">
 										<div class="modal-content">
 											<form th:action="@{/{ctx}/manager/absence/{id}/refuser(id=${absence.id},ctx=${eContext})}" method="POST">

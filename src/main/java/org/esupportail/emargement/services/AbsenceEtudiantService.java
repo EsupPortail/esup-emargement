@@ -246,9 +246,16 @@ public class AbsenceEtudiantService {
 				&& OrigineAbsence.ETUDIANT.equals(absence.getOrigine()) && StatutValidation.EN_ATTENTE.equals(absence.getStatutValidation());
 	}
 
+	// Une déclaration refusée peut être validée après coup, par exemple en cas d'erreur de traitement.
+	public boolean isValidable(Absence absence, Context ctx) {
+		return isTraitable(absence, ctx) || (absence != null && ctx != null && absence.getContext() != null && ctx.getId().equals(absence.getContext().getId())
+				&& OrigineAbsence.ETUDIANT.equals(absence.getOrigine()) && StatutValidation.REFUSEE.equals(absence.getStatutValidation()));
+	}
+
 	@Transactional
 	public void valider(Absence absence, UserApp traitePar) {
 		marquerTraitee(absence, traitePar, StatutValidation.VALIDEE);
+		absence.setMotifRefus(null);
 		absenceRepository.save(absence);
 		absenceService.rattacherAbsence(absence, true);
 		notifierTraitement(absence);

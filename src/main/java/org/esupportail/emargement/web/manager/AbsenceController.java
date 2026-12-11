@@ -160,7 +160,7 @@ public class AbsenceController {
 	@PostMapping("/manager/absence/{id}/valider")
 	public String valider(@PathVariable String emargementContext, @PathVariable("id") Absence absence) {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		if(absenceEtudiantService.isTraitable(absence, contexteService.getcurrentContext())) {
+		if(absenceEtudiantService.isValidable(absence, contexteService.getcurrentContext())) {
 			absenceEtudiantService.valider(absence, userAppRepository.findByEppnAndContextKey(auth.getName(), emargementContext));
 			logService.log(ACTION.VALIDATE_ABSENCE, RETCODE.SUCCESS, absence.getPerson().getEppn(), auth.getName(), null, emargementContext, null);
 		}
