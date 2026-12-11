@@ -134,13 +134,18 @@ public class AbsenceController {
 
 	@GetMapping(value = "/manager/absence/declarations")
 	public String declarations(@RequestParam(required = false, defaultValue = "EN_ATTENTE") String statut, Model uiModel) {
-		StatutValidation statutValidation = StatutValidation.REFUSEE.name().equals(statut) ? StatutValidation.REFUSEE : StatutValidation.EN_ATTENTE;
+		StatutValidation statutValidation = StatutValidation.EN_ATTENTE;
+		if(StatutValidation.REFUSEE.name().equals(statut)) {
+			statutValidation = StatutValidation.REFUSEE;
+		} else if(StatutValidation.VALIDEE.name().equals(statut)) {
+			statutValidation = StatutValidation.VALIDEE;
+		}
 		List<Absence> absences = absenceEtudiantService.getDeclarations(contexteService.getcurrentContext(), statutValidation);
 		personService.setNomPrenom(absences.stream().map(abs -> abs.getPerson()).collect(Collectors.toList()));
 		Map<Long, List<Absence>> remplacees = new HashMap<>();
 		for (Absence abs : absences) {
 			abs.setNbStoredFiles(storedFileRepository.countByAbsence(abs));
-			if(StatutValidation.EN_ATTENTE.equals(statutValidation)) {
+			if(!StatutValidation.VALIDEE.equals(statutValidation)) {
 				remplacees.put(abs.getId(), absenceEtudiantService.getAbsencesRemplacees(abs));
 			}
 		}
