@@ -163,6 +163,7 @@
 								<th:block th:with="declaration=${absenceDeclarations != null ? absenceDeclarations.get(tc.id) : null}">
 									<span th:if="${declaration != null and declaration.statutValidation.name() == 'EN_ATTENTE'}" class="badge bg-warning text-dark">Déclaration en attente</span>
 									<span th:if="${declaration != null and declaration.statutValidation.name() == 'REFUSEE'}" class="badge bg-danger" th:title="${declaration.motifRefus}">Déclaration refusée</span>
+									<span th:if="${declaration == null and tc.absence != null and tc.absence.origine != null and tc.absence.origine.name() == 'ETUDIANT'}" class="badge bg-success">Déclaration validée</span>
 								</th:block>
 							</td>
 								<td class="center"><a th:href="@{/{ctx}/user/{id}(id=${tc.id},ctx=${eContext})}"><i class="fa fa-eye text-primary"></i></a></td>
