@@ -111,6 +111,7 @@ public class AbsenceEtudiantService {
 
 	// Déclaration non validée (en attente ou refusée) la plus pertinente pour chaque session affichée.
 	// Une déclaration refusée est ignorée si une absence plus récente est déjà rattachée à la session (nouvelle déclaration validée par exemple).
+	// Les sessions où une présence est enregistrée sont ignorées : la déclaration ne les concerne pas.
 	public Map<Long, Absence> getDeclarationsEnCours(Context ctx, String eppn, Collection<TagCheck> tcs) {
 		Map<Long, Absence> result = new HashMap<>();
 		if(tcs == null || tcs.isEmpty()) {
@@ -119,6 +120,9 @@ public class AbsenceEtudiantService {
 		List<Absence> declarations = absenceRepository.findByContextAndPersonEppnAndOrigineAndStatutValidationNot(ctx, eppn,
 				OrigineAbsence.ETUDIANT, StatutValidation.VALIDEE);
 		for(TagCheck tc : tcs) {
+			if(tc.getTagDate() != null) {
+				continue;
+			}
 			Absence retenue = null;
 			for(Absence declaration : declarations) {
 				if(absenceService.absenceCouvreSession(declaration, tc.getSessionEpreuve()) && isPlusPertinente(declaration, retenue)) {
@@ -246,7 +250,7 @@ public class AbsenceEtudiantService {
 	public void valider(Absence absence, UserApp traitePar) {
 		marquerTraitee(absence, traitePar, StatutValidation.VALIDEE);
 		absenceRepository.save(absence);
-		absenceService.rattacherAbsence(absence);
+		absenceService.rattacherAbsence(absence, true);
 		notifierTraitement(absence);
 	}
 
