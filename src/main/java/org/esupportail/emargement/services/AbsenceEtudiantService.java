@@ -111,6 +111,7 @@ public class AbsenceEtudiantService {
 
 	// Déclaration non validée (en attente ou refusée) la plus pertinente pour chaque session affichée.
 	// Une déclaration refusée est ignorée si une absence plus récente est déjà rattachée à la session (nouvelle déclaration validée par exemple).
+	// Les sessions où une présence est enregistrée sont ignorées : la déclaration ne les concerne pas.
 	public Map<Long, Absence> getDeclarationsEnCours(Context ctx, String eppn, Collection<TagCheck> tcs) {
 		Map<Long, Absence> result = new HashMap<>();
 		if(tcs == null || tcs.isEmpty()) {
@@ -119,6 +120,9 @@ public class AbsenceEtudiantService {
 		List<Absence> declarations = absenceRepository.findByContextAndPersonEppnAndOrigineAndStatutValidationNot(ctx, eppn,
 				OrigineAbsence.ETUDIANT, StatutValidation.VALIDEE);
 		for(TagCheck tc : tcs) {
+			if(tc.getTagDate() != null) {
+				continue;
+			}
 			Absence retenue = null;
 			for(Absence declaration : declarations) {
 				if(absenceService.absenceCouvreSession(declaration, tc.getSessionEpreuve()) && isPlusPertinente(declaration, retenue)) {
@@ -242,11 +246,18 @@ public class AbsenceEtudiantService {
 				&& OrigineAbsence.ETUDIANT.equals(absence.getOrigine()) && StatutValidation.EN_ATTENTE.equals(absence.getStatutValidation());
 	}
 
+	// Une déclaration refusée peut être validée après coup, par exemple en cas d'erreur de traitement.
+	public boolean isValidable(Absence absence, Context ctx) {
+		return isTraitable(absence, ctx) || (absence != null && ctx != null && absence.getContext() != null && ctx.getId().equals(absence.getContext().getId())
+				&& OrigineAbsence.ETUDIANT.equals(absence.getOrigine()) && StatutValidation.REFUSEE.equals(absence.getStatutValidation()));
+	}
+
 	@Transactional
 	public void valider(Absence absence, UserApp traitePar) {
 		marquerTraitee(absence, traitePar, StatutValidation.VALIDEE);
+		absence.setMotifRefus(null);
 		absenceRepository.save(absence);
-		absenceService.rattacherAbsence(absence);
+		absenceService.rattacherAbsence(absence, true);
 		notifierTraitement(absence);
 	}
 
