@@ -1,5 +1,6 @@
 package org.esupportail.emargement.web.superadmin;
 
+import java.util.Collections;
 import java.util.List;
 
 import javax.annotation.Resource;
@@ -49,15 +50,17 @@ public class ConfigurationsController {
 	
 	@GetMapping(value = "/superadmin/configurations")
 	public String list(Model model, @RequestParam(required = false) String category) {
-		List<String> categories = appliConfigService.findDistinctCategory();
-		String currentCat = category== null? categories.get(0) : category;
-		model.addAttribute("cats", appliConfigService.findDistinctCategory());
-		model.addAttribute("appliConfigPage", appliConfigService.findByCategoryAndContextKeyOrderByKey(currentCat, null));
-		model.addAttribute("currentCat", currentCat);
-		model.addAttribute("appliConfigPage", appliConfigService.findGlobalConfigs(currentCat));
-		model.addAttribute("allContexts", true);
-		
-		return "superadmin/configurations/index";
+	    List<String> categories = appliConfigService.findDistinctCategory();
+	    String currentCat = category;
+	    if (currentCat == null && !categories.isEmpty()) {
+	        currentCat = categories.get(0);
+	    }
+	    model.addAttribute("cats", categories);
+	    model.addAttribute("currentCat", currentCat);
+	    model.addAttribute("appliConfigPage",
+	            currentCat != null ? appliConfigService.findGlobalConfigs(currentCat) : Collections.emptyList());
+	    model.addAttribute("allContexts", true);
+	    return "superadmin/configurations/index";
 	}
 	
 	@PostMapping("/superadmin/configurations/updateAll")

@@ -60,11 +60,14 @@ public class SecurityConfig {
     
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
+    	String wsrestAccess = createHasIpRangeExpression(); 
         http
              .exceptionHandling()
              .authenticationEntryPoint(authenticationEntryPoint)
             .and()
                 .authorizeRequests()
+	                .mvcMatchers("/updatePresents", "/*/updatePresents").authenticated()
+	                .mvcMatchers("/updatePresentsTagChecker", "/*/updatePresentsTagChecker").hasAnyRole("ADMIN", "MANAGER", "SUPERVISOR")
                     .regexMatchers("/login").authenticated()
                     .regexMatchers("/all/.*").hasRole("SUPER_ADMIN")
                     .regexMatchers("/[^/]*/admin(/.*|/?)").hasAnyRole("SUPER_ADMIN", "ADMIN")
