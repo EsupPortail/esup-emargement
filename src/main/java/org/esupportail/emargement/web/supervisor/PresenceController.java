@@ -66,6 +66,7 @@ import org.esupportail.emargement.services.StoredFileService;
 import org.esupportail.emargement.services.TagCheckService;
 import org.esupportail.emargement.services.TagCheckerService;
 import org.esupportail.emargement.services.UserAppService;
+import org.esupportail.emargement.utils.QrCodeSigner;
 import org.esupportail.emargement.utils.ToolUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -210,6 +211,9 @@ public class PresenceController {
 
 	@Autowired
 	ToolUtil toolUtil;
+	
+	@Resource
+	QrCodeSigner qrCodeSigner;
 
 	@Value("${emargement.wsrest.photo.prefixe}")
 	private String photoPrefixe;
@@ -637,7 +641,7 @@ public class PresenceController {
 				+ "@@@" + auth.getName();
 		String enocdedQrCode = toolUtil.encodeToBase64(qrCodeString);
 		String url = appUrl + "/" + emargementContext + "/user?scanClass=show&value=";
-		String svg = toolUtil.generateQRCodeSvg(url + "qrcodeSession".concat(enocdedQrCode));
+		String svg = toolUtil.generateQRCodeSvg(url + "qrcodeSession".concat(qrCodeSigner.sign(enocdedQrCode)));
 		response.setContentType(MediaType.IMAGE_JPEG_VALUE);
 		String base64Image = toolUtil.encodeToBase64(svg);
 		return base64Image;

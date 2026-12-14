@@ -27,10 +27,13 @@ import org.esupportail.emargement.repositories.SessionLocationRepository;
 import org.esupportail.emargement.repositories.TagCheckRepository;
 import org.esupportail.emargement.repositories.TagCheckerRepository;
 import org.esupportail.emargement.repositories.UserAppRepository;
+import org.esupportail.emargement.utils.QrCodeSigner;
 import org.esupportail.emargement.utils.ToolUtil;
+import org.esupportail.emargement.web.WebUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -77,6 +80,9 @@ public class PresenceTransactionalService {
 	@Resource
 	GroupeService groupeService;
 	
+	@Resource
+	QrCodeSigner qrCodeSigner;
+	
 	@Autowired
 	ToolUtil toolUtil;
 
@@ -114,7 +120,15 @@ public class PresenceTransactionalService {
 				presence = splitPresence[0];
 				eppn = toolUtil.decodeFromBase64(splitPresence[1]);
 			}
-			String temp = toolUtil.decodeFromBase64(presence.replace("qrcodeUser", "").replace("qrcodeSession", "").replace("qrcode", ""));
+			String encoded = presence.replace("qrcodeUser", "").replace("qrcodeSession", "").replace("qrcode", "");
+			if(isQrcodeSession) {
+				encoded = qrCodeSigner.verify(encoded);
+				if(encoded == null) {
+					log.warn("QR code de session non signé ou modifié, envoyé par {}", currentUser);
+					throw new AccessDeniedException("QR code invalide");
+				}
+			}
+			String temp = toolUtil.decodeFromBase64(encoded);
 			String [] splitTemp = temp.split("@@@");
 			presence = splitTemp[0];
 			String qrCodetimestamp = splitTemp[1];
@@ -282,6 +296,14 @@ public class PresenceTransactionalService {
 		    	}else {
 		    		sessionLocation = sessionLocationRepository.findById(sessionLocationId).get();
 		    	}
+				// Hors surveillant et gestionnaire : uniquement soi-même, par le QR code de
+				// session
+				boolean isStaff = WebUtils.isAdmin() || WebUtils.isManager() || WebUtils.isSupervisor();
+				boolean isSelfScan = TypeEmargement.QRCODE_SESSION.equals(typeEmargement) && currentUser.equals(eppn);
+				if (!isStaff && !isSelfScan) {
+					log.warn("Pointage refusé pour {}", currentUser);
+					throw new AccessDeniedException("Pointage non autorisé");
+				}
 		    	if(isPresent && TypeEmargement.MANUAL.equals(typeEmargement) || typeEmargement.name().startsWith(TypeEmargement.QRCODE.name())) {
 		    		sessionLocationBadged = sessionLocation;
 		    	}
