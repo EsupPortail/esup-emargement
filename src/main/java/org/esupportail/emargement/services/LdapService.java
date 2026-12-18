@@ -34,6 +34,9 @@ public class LdapService {
 	@Autowired
 	private LdapUserRepository ldapUserRepository;
 
+	@Autowired
+	org.esupportail.emargement.repositories.SurveillantExterneRepository surveillantExterneRepository;
+
 	@Value("${ldap.userFilter}")
 	private String userLdapFilter;
 
@@ -118,6 +121,17 @@ public class LdapService {
 			generic.setEppn(eppn);
 			generic.setPrenomNom(StringUtils.capitalize(prenom) + " " + StringUtils.capitalize(ctx));
 			ldapUsers.add(generic);
+		} else if (eppn.startsWith(org.esupportail.emargement.domain.SurveillantExterne.PREFIXE)) {
+			org.esupportail.emargement.domain.SurveillantExterne externe = surveillantExterneRepository.findFirstByEppn(eppn);
+			if (externe != null) {
+				LdapUser user = new LdapUser();
+				user.setEppn(eppn);
+				user.setName(externe.getNom());
+				user.setPrenom(externe.getPrenom());
+				user.setPrenomNom(externe.getPrenom() + " " + externe.getNom());
+				user.setEmail(externe.getEmail());
+				ldapUsers.add(user);
+			}
 		} else {
 			ldapUsers = ldapUserRepository.findByEppnEquals(eppn);
 		}

@@ -84,6 +84,9 @@ public class TagCheckerController {
 	
 	@Resource
 	AppliConfigService appliConfigService;
+
+	@Resource
+	org.esupportail.emargement.repositories.ContextRepository contextRepository;
 	
 	@Resource
 	LogService logService;
@@ -99,6 +102,12 @@ public class TagCheckerController {
 	@ModelAttribute("active")
 	public String getActiveMenu() {
 		return "tagChecker";
+	}
+
+	@ModelAttribute("surveillantExterneEnabled")
+	public boolean isSurveillantExterneEnabled(@PathVariable(value = "emargementContext", required = false) String emargementContext) {
+		return emargementContext != null && appliConfigService.isSurveillantExterneEnabled(
+				contextRepository.findByContextKey(emargementContext).getId());
 	}
 	
 	@GetMapping(value = "/manager/tagChecker/sessionEpreuve/{id}", produces = "text/html")

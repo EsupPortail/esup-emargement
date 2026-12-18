@@ -93,3 +93,22 @@
 	<link th:href="@{/resources/css/app.css}" rel="stylesheet">
 	<title th:text="#{${'title.' + active}(${title},${surveillantTerme})}">Application Emargement</title>
 </head>
+
+<!--
+  Head des pages surveillant externe : ni app.js ni SSE (réservés aux utilisateurs
+  internes, refusés par le filtre des externes). externe.js ne s'active que si
+  ses éléments sont présents. scan : charge jsQR pour la lecture de QR code.
+-->
+<head th:fragment="headExterne(titre, scan)">
+	<link rel="icon" type="image/png" sizes="32x32" th:href="@{/resources/images/favicons/favicon-32x32.png}">
+	<link rel="icon" type="image/png" sizes="16x16" th:href="@{/resources/images/favicons/favicon-16x16.png}">
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="referrer" content="no-referrer">
+	<link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet">
+	<link th:href="@{/webjars/font-awesome/css/all.min.css}" rel="stylesheet">
+	<link th:href="@{/resources/css/app.css}" rel="stylesheet">
+	<script th:if="${scan}" th:src="@{/webjars/jsqr/dist/jsQR.js}"></script>
+	<script th:src="@{/resources/js/externe.js}" defer></script>
+	<title th:text="${titre}">Surveillance</title>
+</head>

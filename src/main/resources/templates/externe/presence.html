@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+	<head th:replace="fragments/head :: headExterne('Surveillance', ${scanPossible})"></head>
+	<body th:attr="data-etat-url=${ouvert} ? @{/{ctx}/externe/etat(ctx=${contextKey},invitation=${courante.id})},
+	               data-scan-url=${scanPossible} ? @{/{ctx}/externe/scan(ctx=${contextKey})},
+	               data-invitation=${courante.id}">
+		<nav class="navbar navbar-expand-md navbar-dark sticky-top bg-dark">
+			<div class="container-fluid">
+				<span class="navbar-brand"><img th:src="@{/resources/images/logo.png}" width="200" class="d-inline-block align-top img-fluid" alt="URN"/><br />
+				<span class="titleNav" th:text="${title != null ? title : 'Esup-emargement'}"></span></span>
+				<div class="text-end">
+					<span class="text-info">Connexion externe</span><br/>
+					<span class="text-white fw-bold" th:text="${#authentication.principal.displayName}"></span>
+				</div>
+			</div>
+		</nav>
+		<div class="container-fluid px-3 px-md-4 my-2">
+			<div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+				<div>
+					<h2 class="fs-3 mb-1">Surveillance</h2>
+					<small class="text-muted fs-5">
+						<span th:text="${sessionEpreuve.nomSessionEpreuve + ' le '
+						    + #dates.format(sessionEpreuve.dateExamen, 'dd-MM-yyyy')
+						    + (sessionEpreuve.heureEpreuve != null ? #dates.format(sessionEpreuve.heureEpreuve, ' HH:mm') : '')
+						    + (sessionEpreuve.finEpreuve != null ? #dates.format(sessionEpreuve.finEpreuve, ' - HH:mm') : '')
+						    + (sessionEpreuve.campus != null ? ' à ' + sessionEpreuve.campus.site : '')
+						    + ' - ' + sessionLocation.location.nom}"></span>
+					</small>
+				</div>
+			</div>
+			<ul class="nav nav-tabs mb-3" th:if="${#lists.size(actives) > 1}">
+				<li class="nav-item" th:each="i : ${actives}">
+					<a class="nav-link" th:classappend="${i.id == courante.id} ? 'active' : ''"
+					   th:href="@{/{ctx}/externe/presence(ctx=${contextKey},invitation=${i.id})}"
+					   th:text="${salles.get(i.id).sessionEpreuve.nomSessionEpreuve + ' - ' + salles.get(i.id).location.nom}"></a>
+				</li>
+			</ul>
+			<div th:if="${erreur}" class="alert alert-danger" th:text="${erreur}"></div>
+			<div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+			<p th:unless="${ouvert}" class="alert alert-info">
+				La liste des inscrits sera disponible le jour de l'épreuve.
+			</p>
+
+			<div th:if="${ouvert}">
+				<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+					<span class="badge bg-primary fs-6" id="nbPresents" th:text="${nbPresents + ' / ' + #lists.size(tagChecks) + ' présents'}"></span>
+					<a class="btn btn-sm btn-outline-secondary" th:if="${trombiPossible and !trombi}"
+					   th:href="@{/{ctx}/externe/presence(ctx=${contextKey},invitation=${courante.id},vue='trombi')}">Trombinoscope</a>
+					<a class="btn btn-sm btn-outline-secondary" th:if="${trombi}"
+					   th:href="@{/{ctx}/externe/presence(ctx=${contextKey},invitation=${courante.id},vue='liste')}">Liste</a>
+					<a class="btn btn-sm btn-outline-secondary"
+					   th:href="@{/{ctx}/externe/pdf(ctx=${contextKey},invitation=${courante.id})}">Feuille PDF</a>
+					<form method="post" class="form-check form-switch mb-0 ms-2" id="formDouble"
+					      th:action="@{/{ctx}/externe/doubleBadgeage(ctx=${contextKey})}">
+						<input type="hidden" name="invitation" th:value="${courante.id}">
+						<input class="form-check-input" type="checkbox" role="switch" id="doubleBadgeage"
+						       th:checked="${sessionEpreuve.isSecondTag == true}">
+						<label class="form-check-label" for="doubleBadgeage">Double badgeage</label>
+					</form>
+					<button type="button" class="btn btn-sm btn-outline-primary" id="scanToggle" th:if="${scanPossible}">Scanner un QR code</button>
+					<a class="btn btn-sm btn-outline-primary" th:if="${qrSessionPossible}" target="_blank" rel="noopener"
+					   th:href="@{/{ctx}/externe/qrCodePage(ctx=${contextKey},invitation=${courante.id})}">QR code de session (nouvel onglet)</a>
+					<button type="button" class="btn btn-sm btn-outline-primary" id="ajoutToggle"
+					        th:if="${sessionEpreuve.isSessionLibre == true}">Ajouter une personne</button>
+				</div>
+
+				<div id="ajoutZone" class="card card-body mb-3 d-none" th:if="${sessionEpreuve.isSessionLibre == true}">
+					<form method="post" class="row g-2 align-items-end" th:action="@{/{ctx}/externe/ajout(ctx=${contextKey})}">
+						<input type="hidden" name="invitation" th:value="${courante.id}">
+						<div class="col-sm">
+							<label for="ajoutEppn" class="form-label mb-1">Eppn de la personne à ajouter</label>
+							<input class="form-control" id="ajoutEppn" name="eppn" placeholder="ex. prenom.nom@univ.fr" required>
+							<div class="form-text">Saisissez l'eppn exact (identifiant de connexion), pas le nom.</div>
+						</div>
+						<div class="col-sm-auto"><button type="submit" class="btn btn-primary">Ajouter</button></div>
+					</form>
+				</div>
+
+				<div id="scanZone" class="card card-body mb-3 d-none" th:if="${scanPossible}">
+					<video id="scanVideo" class="w-100" style="max-width: 24rem;" playsinline muted></video>
+					<canvas id="scanCanvas" class="d-none"></canvas>
+					<p id="scanMessage" class="mt-2 mb-1" role="status" aria-live="polite"></p>
+					<div class="mt-2"><button type="button" class="btn btn-sm btn-secondary" id="scanStop">Terminer et actualiser</button></div>
+				</div>
+
+				<div id="listeInscrits" th:class="${trombi} ? 'row row-cols-2 row-cols-md-4 g-3' : 'list-group'">
+					<div th:each="tc : ${tagChecks}" th:id="${'tc' + tc.id}"
+					     th:class="${trombi} ? 'col' : 'list-group-item'"
+					     th:with="date=${sessionEpreuve.isSecondTag == true ? tc.tagDate2 : tc.tagDate}">
+						<div th:class="${trombi} ? 'card h-100 text-center p-2' : ''">
+							<div th:if="${trombi}" class="ratio ratio-1x1 rounded-circle overflow-hidden mx-auto mb-2 bg-body-secondary" style="max-width:80px;">
+								<div class="d-flex align-items-center justify-content-center text-secondary"
+								     th:if="${tc.tagDate == null and tc.tagDate2 == null}">
+									<i class="fa fa-user fa-2x"></i>
+								</div>
+								<img th:if="${tc.person != null and (tc.tagDate != null or tc.tagDate2 != null)}"
+								     class="rounded-circle object-fit-cover" alt="" loading="lazy"
+								     th:src="@{/{ctx}/externe/photo/{id}(ctx=${contextKey},id=${tc.id},invitation=${courante.id},v=${tc.tagDate != null ? tc.tagDate.time : tc.tagDate2.time})}">
+								<div class="d-flex align-items-center justify-content-center text-secondary"
+								     th:if="${tc.person == null and (tc.tagDate != null or tc.tagDate2 != null)}">
+									<i class="fa fa-user-friends fa-2x"></i>
+								</div>
+							</div>
+							<div class="d-flex align-items-center gap-2"
+							     th:classappend="${trombi} ? 'flex-column text-center' : 'justify-content-between flex-wrap'">
+								<span>
+									<span th:if="${tc.person != null}" th:text="${tc.person.nom + ' ' + tc.person.prenom}"></span>
+									<span th:if="${tc.person == null and tc.guest != null}" th:text="${tc.guest.nom + ' ' + tc.guest.prenom}"></span>
+									<span th:if="${tc.absence != null}" class="badge bg-warning text-dark"
+									      th:text="${tc.absence.motifAbsence.libelle}"></span>
+									<span class="d-block small text-muted" th:if="${tc.tagDate != null or tc.tagDate2 != null}">
+										<span th:if="${tc.tagDate != null}">
+											<span th:if="${tc.typeEmargement != null}" th:switch="${#strings.toString(tc.typeEmargement.name())}">
+										<i th:case="'CARD'" class="fas fa-id-card text-primary" title="Carte"></i>
+										<i th:case="'MANUAL'" class="fas fa-check-square text-success" title="Manuel"></i>
+										<i th:case="'QRCODE'" class="fas fa-qrcode text-secondary" title="QrCode"></i>
+										<i th:case="'QRCODE_SESSION'" class="fas fa-qrcode text-primary" title="QrCode de session"></i>
+										<i th:case="'QRCODE_USER'" class="fas fa-qrcode text-danger" title="QrCode personnel"></i>
+										<i th:case="'QRCODE_CARD'" class="fas fa-qrcode text-warning" title="QrCode carte"></i>
+										<i th:case="'LINK'" class="fas fa-link text-info" title="Lien"></i>
+									</span>
+											<span th:text="${(sessionEpreuve.isSecondTag == true ? 'Pointage 1 : ' : 'Pointé à ') + #dates.format(tc.tagDate, 'HH:mm')}"></span>
+										</span>
+										<span th:if="${sessionEpreuve.isSecondTag == true and tc.tagDate2 != null}"
+										      th:class="${trombi} ? 'd-block' : 'ms-2'">
+											<span th:if="${tc.typeEmargement2 != null}" th:switch="${#strings.toString(tc.typeEmargement2.name())}">
+										<i th:case="'CARD'" class="fas fa-id-card text-primary" title="Carte"></i>
+										<i th:case="'MANUAL'" class="fas fa-check-square text-success" title="Manuel"></i>
+										<i th:case="'QRCODE'" class="fas fa-qrcode text-secondary" title="QrCode"></i>
+										<i th:case="'QRCODE_SESSION'" class="fas fa-qrcode text-primary" title="QrCode de session"></i>
+										<i th:case="'QRCODE_USER'" class="fas fa-qrcode text-danger" title="QrCode personnel"></i>
+										<i th:case="'QRCODE_CARD'" class="fas fa-qrcode text-warning" title="QrCode carte"></i>
+										<i th:case="'LINK'" class="fas fa-link text-info" title="Lien"></i>
+									</span>
+											<span th:text="${'Pointage 2 : ' + #dates.format(tc.tagDate2, 'HH:mm')}"></span>
+										</span>
+									</span>
+								</span>
+								<div class="d-flex gap-1 flex-wrap" th:classappend="${trombi} ? 'justify-content-center'" th:if="${tc.absence == null}"
+								     th:with="dbl=${sessionEpreuve.isSecondTag == true}">
+									<form method="post" th:each="n : ${dbl ? {1, 2} : {1}}"
+									      th:with="d=${n == 1 ? tc.tagDate : tc.tagDate2}"
+									      th:action="@{/{ctx}/externe/presence/{id}(ctx=${contextKey},id=${tc.id})}">
+										<input type="hidden" name="invitation" th:value="${courante.id}">
+										<input type="hidden" name="tag" th:value="${n}">
+										<input type="hidden" name="present" th:value="${d == null}">
+										<button type="submit" class="btn btn-sm"
+										        th:classappend="${d == null ? 'btn-outline-secondary' : 'btn-success'}"
+										        th:text="${d == null ? (dbl ? 'Présent ' + n : 'Marquer présent') : (dbl ? 'Présent ' + n + ' (annuler)' : 'Présent (annuler)')}"></button>
+									</form>
+								</div>
+							</div>
+							<details class="mt-1">
+								<summary class="small text-muted" th:text="${tc.comment != null ? 'Commentaire / absence (commentaire saisi)' : 'Commentaire / absence'}"></summary>
+								<form method="post" class="mt-2" th:action="@{/{ctx}/externe/commentaire/{id}(ctx=${contextKey},id=${tc.id})}">
+									<input type="hidden" name="invitation" th:value="${courante.id}">
+									<textarea class="form-control form-control-sm" name="comment" rows="2" aria-label="Commentaire" th:text="${tc.comment}"></textarea>
+									<button type="submit" class="btn btn-sm btn-outline-primary mt-1">Enregistrer le commentaire</button>
+								</form>
+								<form th:if="${tc.absence == null and tc.tagDate == null and tc.tagDate2 == null and !#lists.isEmpty(motifs)}" method="post" class="mt-2"
+								      th:action="@{/{ctx}/externe/absence/{id}(ctx=${contextKey},id=${tc.id})}">
+									<input type="hidden" name="invitation" th:value="${courante.id}">
+									<select class="form-select form-select-sm" name="motifAbsence" aria-label="Motif d'absence" required>
+										<option value="">-- Motif d'absence --</option>
+										<option th:each="m : ${motifs}" th:value="${m.id}" th:text="${m.libelle}"></option>
+									</select>
+									<input class="form-control form-control-sm mt-1" name="comment" placeholder="Précision" aria-label="Précision">
+									<button type="submit" class="btn btn-sm btn-outline-warning mt-1">Déclarer l'absence</button>
+								</form>
+								<form th:if="${tc.absence != null}" method="post" class="mt-2"
+								      th:action="@{/{ctx}/externe/absence/{id}/annuler(ctx=${contextKey},id=${tc.id})}">
+									<input type="hidden" name="invitation" th:value="${courante.id}">
+									<button type="submit" class="btn btn-sm btn-outline-danger">Annuler l'absence</button>
+								</form>
+							</details>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+	</body>
+</html>

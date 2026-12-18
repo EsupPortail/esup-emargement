@@ -46,4 +46,10 @@ public interface SessionLocationRepository extends JpaRepository<SessionLocation
 	SessionLocation findBySessionEpreuveAndLocationAndContext(SessionEpreuve sessionEpreuve, Location location,
 			Context context);
 	
+
+	@org.springframework.data.jpa.repository.Query("SELECT sl FROM SessionLocation sl WHERE sl.context.id = :contextId "
+			+ "AND (sl.sessionEpreuve.dateExamen >= :date OR sl.sessionEpreuve.dateFin >= :date) "
+			+ "ORDER BY sl.sessionEpreuve.dateExamen, sl.sessionEpreuve.nomSessionEpreuve")
+	List<SessionLocation> findAVenir(@org.springframework.data.repository.query.Param("contextId") Long contextId,
+			@org.springframework.data.repository.query.Param("date") java.util.Date date);
 }

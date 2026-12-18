@@ -140,6 +140,15 @@ public class UserAppService {
 
                     newList.add(userApp);
 
+                } else if (userApp.getEppn() != null
+                        && userApp.getEppn().startsWith(org.esupportail.emargement.domain.SurveillantExterne.PREFIXE)) {
+
+                    ldapService.getUsers(userApp.getEppn()).forEach(externe -> {
+                        userApp.setNom(externe.getName());
+                        userApp.setPrenom(externe.getPrenom());
+                    });
+                    newList.add(userApp);
+
                 } else if (isIncluded) {
 
                     userApp.setNom("--");

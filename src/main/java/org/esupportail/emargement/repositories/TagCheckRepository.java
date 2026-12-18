@@ -23,6 +23,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface TagCheckRepository extends JpaRepository<TagCheck, Long>{
+
+	boolean existsByTagCheckerIdInOrTagChecker2IdIn(java.util.Collection<Long> ids, java.util.Collection<Long> ids2);
 	
 	@Query("select tc.id from TagCheck tc where tc.id in :ids and (tc.tagChecker is not null or tc.absence is not null)")
 	List<Long> findIdsByIdAndEmargementValidIn(@Param("ids") List<Long> ids);

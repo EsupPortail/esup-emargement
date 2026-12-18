@@ -88,6 +88,8 @@
 					               title="Consignes">
 					                <i class="fa fa-envelope"></i>
 					            </a>
+					            <a th:if="${surveillantExterneEnabled}" th:href="@{/{ctx}/manager/surveillantExterne(ctx=${eContext},seid=${sessionEpreuve.id})}"
+					               class="btn btn-outline-primary">Externes</a>
 					        </div>
 					    </div>
 			    		<div class="alert alert-danger" th:if="${error}">Ce(t) <span th:text="${#strings.toLowerCase(surveillantTerme)}"></span><span class="font-weight-bold" th:text="${item}"></span> est utilisé dans une session, 

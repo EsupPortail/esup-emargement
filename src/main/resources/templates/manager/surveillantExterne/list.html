@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+	<head th:replace="fragments/head :: head"></head>
+	<body>
+		<nav th:replace="fragments/menu :: menu(activeMenu)"></nav>
+		<div th:replace="fragments/help :: help"></div>
+		<div class="container-fluid px-3 px-md-4 my-2">
+			<div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+				<div>
+					<h2 class="fs-3 mb-1" th:text="${surveillantTerme + 's externes'}"></h2>
+					<small class="text-muted fs-5" th:if="${sessionEpreuve != null}">
+						<span th:text="${sessionEpreuve.nomSessionEpreuve + ' le '
+						    + #dates.format(sessionEpreuve.dateExamen, 'dd-MM-yyyy')
+						    + (sessionEpreuve.heureEpreuve != null ? #dates.format(sessionEpreuve.heureEpreuve, ' HH:mm') : '')
+						    + (sessionEpreuve.finEpreuve != null ? #dates.format(sessionEpreuve.finEpreuve, ' - HH:mm') : '')
+						    + (sessionEpreuve.campus != null ? ' à ' + sessionEpreuve.campus.site : '')}"></span>
+					</small>
+				</div>
+				<div class="d-flex align-items-center gap-2">
+					<a class="btn btn-outline-primary" th:if="${seid != null}"
+					   th:href="@{/{ctx}/manager/surveillantExterne(ctx=${eContext},depuis=${seid})}">Toutes les sessions</a>
+					<a class="btn btn-outline-primary" th:if="${seid == null and depuis != null}"
+					   th:href="@{/{ctx}/manager/surveillantExterne(ctx=${eContext},seid=${depuis})}">Retour à la session</a>
+					<a class="btn btn-info" th:title="${surveillantTerme + 's'}"
+					   th:href="${seid != null} ? @{/{ctx}/manager/tagChecker/sessionEpreuve/{id}(ctx=${eContext},id=${seid})} : @{/{ctx}/manager/sessionEpreuve(ctx=${eContext})}"><i class="fa fa-home fa-lg"></i></a>
+				</div>
+			</div>
+			<div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+			<div th:if="${erreur}" class="alert alert-danger" th:text="${erreur}"></div>
+			<div th:if="${lien}" class="alert alert-warning">
+				Aucun mail n'est parti. Lien à transmettre (affiché une seule fois) :
+				<input class="form-control mt-2" readonly th:value="${lien}" aria-label="Lien d'invitation">
+			</div>
+
+			<form th:action="@{/{ctx}/manager/surveillantExterne/inviter(ctx=${eContext})}" method="post"
+			      class="row g-2 border rounded p-2 mb-4">
+				<input type="hidden" name="seid" th:if="${seid != null}" th:value="${seid}">
+				<div class="col-12" th:if="${!#lists.isEmpty(connus)}">
+					<select class="slimSelectClass" id="externeConnu" aria-label="Personne déjà connue"
+					        data-placeholder="Choisir une personne déjà connue (ou saisir ci-dessous)">
+						<option data-placeholder="true" value=""></option>
+						<option th:each="p : ${connus}" th:value="${p.email}" th:data-nom="${p.nom}" th:data-prenom="${p.prenom}"
+						        th:text="${p.nom + ' ' + p.prenom + ' - ' + p.email}"></option>
+					</select>
+				</div>
+				<div class="col-md-2"><input class="form-control" id="externeNom" name="nom" placeholder="Nom" aria-label="Nom" required></div>
+				<div class="col-md-2"><input class="form-control" id="externePrenom" name="prenom" placeholder="Prénom" aria-label="Prénom" required></div>
+				<div class="col-md-3"><input class="form-control" id="externeEmail" type="email" name="email" placeholder="Mail" aria-label="Mail" required></div>
+				<div class="col-md-3">
+					<select class="slimSelectClass" name="sessionLocationId" aria-label="Session et salle" data-placeholder="Session et salle" required>
+						<option data-placeholder="true" value=""></option>
+						<option th:each="sl : ${sessionLocations}" th:value="${sl.id}"
+						        th:text="${#dates.format(sl.sessionEpreuve.dateExamen, 'dd/MM/yyyy')
+						            + (sl.sessionEpreuve.heureEpreuve != null ? ' ' + #dates.format(sl.sessionEpreuve.heureEpreuve, 'HH:mm') + (sl.sessionEpreuve.finEpreuve != null ? '-' + #dates.format(sl.sessionEpreuve.finEpreuve, 'HH:mm') : '') : '')
+						            + ' - ' + sl.sessionEpreuve.nomSessionEpreuve + ' - ' + sl.location.nom}"></option>
+					</select>
+				</div>
+				<div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Inviter</button></div>
+			</form>
+
+			<div class="card mb-3" th:each="entry : ${invitations}" th:with="s=${entry.key}">
+				<div class="card-header d-flex justify-content-between flex-wrap gap-2">
+					<span><strong th:text="${s.nom + ' ' + s.prenom}"></strong> <span th:text="${s.email}"></span></span>
+					<form method="post" class="d-inline" onsubmit="return confirm('Supprimer cette personne et ses liens ?');"
+					      th:action="@{/{ctx}/manager/surveillantExterne/supprimer/{id}(ctx=${eContext},id=${s.id})}">
+						<input type="hidden" name="seid" th:if="${seid != null}" th:value="${seid}">
+						<button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer la personne"><i class="fa fa-trash"></i></button>
+					</form>
+					<span th:if="${s.rattache}" class="badge bg-success align-self-center"
+					      th:text="${'Compte : ' + s.eppn}"></span>
+					<form th:unless="${s.rattache}" class="input-group input-group-sm w-auto" method="post"
+					      th:action="@{/{ctx}/manager/surveillantExterne/rattacher/{id}(ctx=${eContext},id=${s.id})}">
+<input type="hidden" name="seid" th:if="${seid != null}" th:value="${seid}">
+						<input class="form-control" name="eppn" placeholder="eppn du compte" aria-label="eppn du compte" required>
+						<button type="submit" class="btn btn-outline-secondary">Rattacher</button>
+					</form>
+				</div>
+				<ul class="list-group list-group-flush">
+					<li class="list-group-item d-flex justify-content-between flex-wrap gap-2" th:each="i : ${entry.value}"
+					    th:with="sl=${salles.get(i.sessionLocationId)},
+					             active=${i.dateRevocation == null and i.dateExpiration.after(now)}">
+						<span th:text="${sl == null ? 'Salle supprimée' : #dates.format(sl.sessionEpreuve.dateExamen, 'dd/MM/yyyy')
+							            + (sl.sessionEpreuve.heureEpreuve != null ? ' ' + #dates.format(sl.sessionEpreuve.heureEpreuve, 'HH:mm') + (sl.sessionEpreuve.finEpreuve != null ? '-' + #dates.format(sl.sessionEpreuve.finEpreuve, 'HH:mm') : '') : '')
+						            + ' - ' + sl.sessionEpreuve.nomSessionEpreuve + ' - ' + sl.location.nom}"></span>
+						<span th:if="${!active}" class="text-muted">Lien inactif</span>
+						<span class="text-muted" th:text="${'Lien envoyé le ' + #dates.format(i.dateCreation, 'dd/MM/yyyy HH:mm')}"></span>
+						<span th:if="${active}" th:text="${i.dateUtilisation == null ? 'Pas encore utilisé' : 'Utilisé le ' + #dates.format(i.dateUtilisation, 'dd/MM/yyyy HH:mm')}"></span>
+						<span class="d-flex gap-2" th:if="${!s.rattache and sl != null}">
+							<form method="post" th:action="@{/{ctx}/manager/surveillantExterne/renvoyer/{id}(ctx=${eContext},id=${i.id})}">
+<input type="hidden" name="seid" th:if="${seid != null}" th:value="${seid}">
+								<button type="submit" class="btn btn-sm btn-outline-primary">Nouveau lien</button>
+							</form>
+							<form method="post" th:if="${active}"
+							      th:action="@{/{ctx}/manager/surveillantExterne/revoquer/{id}(ctx=${eContext},id=${i.id})}">
+<input type="hidden" name="seid" th:if="${seid != null}" th:value="${seid}">
+								<button type="submit" class="btn btn-sm btn-outline-danger">Révoquer</button>
+							</form>
+						</span>
+					</li>
+				</ul>
+			</div>
+		</div>
+	<script th:src="@{/resources/js/externe.js}" defer></script>
+	</body>
+</html>

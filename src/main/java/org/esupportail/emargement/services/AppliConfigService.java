@@ -84,11 +84,19 @@ public class AppliConfigService {
 		ATTESTATION_TEXTE, TRI_BADGEAGE_ALPHA, QRCODE_CHANGE, DISPLAY_TAGCHECKER, SCROLL_TOP, DISPLAY_CALENDAR, ADE_MEMBER_ATTRIBUTE, DISPLAY_IMPORTEXPORT,
 		LIST_IMPORTEXPORT, SURVEILLANT_TERM, ENABLE_PARTICIPANT, ENABLE_COMMUNICATION, ADE_UPDATE_CAPACITE_SALLE, ADE_LIMIT_QUERIES, ADE_SUPERGROUPE,ADE_FORMATION,
 		ADE_INSTRUCTOR_MANAGER, PARTICIPANT_TERM, ADE_CHECK_ORPHANS, DISPLAY_SESSION_GROUPS, DISPLAY_TAGCHECKERS_LIST, ENABLE_TROMBIVIEW,
-		ABSENCEETUDIANT_ENABLED, ABSENCEETUDIANT_DELAI_JOURS, ABSENCEETUDIANT_JUSTIFICATIF_OBLIGATOIRE, ABSENCEETUDIANT_NOTIF_GESTIONNAIRE, ADE_REGIME_CHOICE, ENABLE_TRANSFERT
+		ABSENCEETUDIANT_ENABLED, ABSENCEETUDIANT_DELAI_JOURS, ABSENCEETUDIANT_JUSTIFICATIF_OBLIGATOIRE, ABSENCEETUDIANT_NOTIF_GESTIONNAIRE, ADE_REGIME_CHOICE,
+		ENABLE_TRANSFERT, SURVEILLANT_EXTERNE_ENABLED
 	}
 	
 	public List<String> getTypes() {
 		return Arrays.asList(new String[] {TypeConfig.HTML.name(), TypeConfig.TEXT.name(), TypeConfig.BOOLEAN.name()});
+	}
+	
+	protected AppliConfig getAppliConfigByKeyAndContextId(AppliConfigKey appliConfigKey, Long contextId) {
+		if(!appliConfigRepository.findAppliConfigByKeyAndContextId(appliConfigKey.name(), contextId).isEmpty()) {
+			return	appliConfigRepository.findAppliConfigByKeyAndContextId(appliConfigKey.name(), contextId).get(0);
+		}
+		return null;
 	}
 	
 	protected AppliConfig getAppliConfigByKey(AppliConfigKey appliConfigKey) {
@@ -101,13 +109,6 @@ public class AppliConfigService {
 	protected AppliConfig getAppliConfigByKeyAndContext(AppliConfigKey appliConfigKey, Context context) {
 		if(!appliConfigRepository.findAppliConfigByKeyAndContext(appliConfigKey.name(), context).isEmpty()) {
 			return	appliConfigRepository.findAppliConfigByKeyAndContext(appliConfigKey.name(), context).get(0);
-		}
-		return null;
-	}
-
-	protected AppliConfig getAppliConfigByKeyAndContextId(AppliConfigKey appliConfigKey, Long contextId) {
-		if(!appliConfigRepository.findAppliConfigByKeyAndContextId(appliConfigKey.name(), contextId).isEmpty()) {
-			return	appliConfigRepository.findAppliConfigByKeyAndContextId(appliConfigKey.name(), contextId).get(0);
 		}
 		return null;
 	}
@@ -397,6 +398,11 @@ public class AppliConfigService {
 	public  String getAdeMemberAttribute() {
 		AppliConfig appliConfig = getAppliConfigByKey(AppliConfigKey.ADE_MEMBER_ATTRIBUTE);
 		return appliConfig==null ? "code" : appliConfig.getValue().trim();
+	}
+	
+	public boolean isSurveillantExterneEnabled(Long contextId) {
+		AppliConfig appliConfig = getAppliConfigByKeyAndContextId(AppliConfigKey.SURVEILLANT_EXTERNE_ENABLED, contextId);
+		return appliConfig != null && "true".equalsIgnoreCase(appliConfig.getValue());
 	}
 	
 	@Cacheable(value = APPLI_CONFIG_CACHE, key = "'getAdeMemberAttribute:' + (#ctx == null ? 'null' : #ctx.key)")

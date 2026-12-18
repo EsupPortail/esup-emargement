@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+	<head th:replace="fragments/head :: headExterne('QR code de session', false)"></head>
+	<body th:attr="data-qr-url=@{/{ctx}/externe/qrCode(ctx=${contextKey},invitation=${courante.id})},
+	               data-qr-delai=${qrcodeChange}">
+		<nav class="navbar navbar-expand-md navbar-dark sticky-top bg-dark">
+			<div class="container-fluid">
+				<span class="navbar-brand"><img th:src="@{/resources/images/logo.png}" width="200" class="d-inline-block align-top img-fluid" alt="URN"/><br />
+				<span class="titleNav" th:text="${title != null ? title : 'Esup-emargement'}"></span></span>
+			</div>
+		</nav>
+		<div class="container-fluid">
+			<div class="px-4 py-3 my-3 text-center" id="qrStage">
+				<div class="mx-auto">
+					<p class="lead mb-4 fw-bold">
+						<span th:text="${#dates.format(sessionEpreuve.dateExamen, 'dd-MM-yyyy') + ' // ' +
+						                #dates.format(sessionEpreuve.heureEpreuve, 'HH:mm') + ' - ' +
+						                #dates.format(sessionEpreuve.finEpreuve, 'HH:mm')}"></span>
+						<span th:text="${sessionEpreuve.nomSessionEpreuve}"></span>
+						<span th:if="${sessionEpreuve.typeBadgeage.name() eq 'SALLE'}" th:text="${sessionLocation.location.nom}"></span>
+					</p>
+					<button type="button" id="btnQrFullscreen" class="btn btn-outline-secondary btn-sm mb-3">Plein écran</button>
+					<div class="d-grid gap-2 d-sm-flex justify-content-sm-center" id="qrCodeDisplay">
+						<img id="imgQrCode" alt="QR code de session à scanner par les participants" src="" class="mx-auto d-block qr-session-img">
+					</div>
+				</div>
+			</div>
+		</div>
+	</body>
+</html>

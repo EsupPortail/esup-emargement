@@ -120,6 +120,12 @@ public class TagCheckerService {
 				tc.getUserApp().setNom(tc.getContext().getKey());
 				tc.getUserApp().setPrenom(StringUtils.capitalize(genericUser));
 			}
+			else if (eppn.startsWith(org.esupportail.emargement.domain.SurveillantExterne.PREFIXE)) {
+				ldapService.getUsers(eppn).forEach(externe -> {
+					tc.getUserApp().setNom(externe.getName());
+					tc.getUserApp().setPrenom(externe.getPrenom());
+				});
+			}
 			// cas eppn inconnu LDAP et non générique : nom/prenom inchangés (comportement
 			// original)
 		}

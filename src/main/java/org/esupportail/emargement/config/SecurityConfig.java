@@ -68,13 +68,14 @@ public class SecurityConfig {
                 .authorizeRequests()
 	                .mvcMatchers("/updatePresents", "/*/updatePresents").authenticated()
 	                .mvcMatchers("/updatePresentsTagChecker", "/*/updatePresentsTagChecker").hasAnyRole("ADMIN", "MANAGER", "SUPERVISOR")
+                    .mvcMatchers("/*/externe/**").hasRole("EXTERNE")
                     .regexMatchers("/login").authenticated()
                     .regexMatchers("/all/.*").hasRole("SUPER_ADMIN")
                     .regexMatchers("/[^/]*/admin(/.*|/?)").hasAnyRole("SUPER_ADMIN", "ADMIN")
                     .regexMatchers("/[^/]*/manager(/.*|/?)").hasAnyRole("ADMIN", "MANAGER")
                     .regexMatchers("/[^/]*/supervisor(/.*|/?)").hasAnyRole("ADMIN", "MANAGER", "SUPERVISOR")
                     .regexMatchers("/[^/]*/user(/.*|/?)").hasAnyRole("ADMIN", "MANAGER", "SUPERVISOR", "USER")
-                    .regexMatchers("/wsrest/.*").access(createHasIpRangeExpression())
+					.regexMatchers("/wsrest/.*").access(wsrestAccess)
                     .regexMatchers("/mvnpm/.*", "/webjars/.*", "/resources/.*", "/js/.*", "/css/.*", "/images/.*", "/favicon.ico").permitAll()
             .and()
                 .logout()
@@ -83,6 +84,7 @@ public class SecurityConfig {
                 .addFilterBefore(concurrentSessionFilter(sessionRegistry), ConcurrentSessionFilter.class)
                 .addFilterBefore(singleSignOutFilter, CasAuthenticationFilter.class)
                 .addFilterBefore(logoutFilter, LogoutFilter.class)
+                .addFilterAfter(new org.esupportail.emargement.security.ExterneRestrictionFilter(), org.springframework.security.web.access.intercept.FilterSecurityInterceptor.class)
             .csrf().disable();
 
         return http.build();
